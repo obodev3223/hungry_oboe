@@ -13,6 +13,7 @@ function parse(n) { const l = n[0], o = +n[n.length - 1]; return { id: n, label:
 const STAFF_X0 = 150, STAFF_X1 = W - 60, LINE_GAP = 26, STAFF_BOTTOM = 330; // línea inferior = Mi4 (step 2)
 const noteY = step => STAFF_BOTTOM - (step - 2) * LINE_GAP / 2;
 const MONSTER_X = 110, ZONE_X0 = 190, ZONE_X1 = 330;
+const LINE_X = 330, PPB = 150;   // modo ritmo: línea de toque y píxeles por pulso
 
 // ---------- Entrada de altura: micrófono o teclado (pruebas) ----------
 let audioCtx, analyser, abuf, micOn = false;
@@ -32,7 +33,7 @@ function currentPitch() {
 async function startMic() {
   try {
     const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-    audioCtx = new (window.AudioContext || window.webkitAudioContext)(); await audioCtx.resume();
+    audioCtx = ensureAudio();
     analyser = audioCtx.createAnalyser(); analyser.fftSize = 4096;
     audioCtx.createMediaStreamSource(s).connect(analyser); abuf = new Float32Array(4096); micOn = true;
   } catch (e) { micOn = false; }
@@ -60,8 +61,10 @@ function startLevel(i) {
   const parsed = L.notes.map(parse);
   bins = parsed.map(n => ({ ...n, count: 0 }));
   notes = []; flying = []; misses = 0; score = 0; popups = []; spawnT = 1; state = 'play';
+  nowBeat = -1; nextOnset = 4; beatFb = 0;
+  if (L.rhythm) { if (actx) startClock(L.bpm); else beatFb = -0.3 * L.bpm / 60; }
 }
-let spawnT = 0;
+let spawnT = 0, nowBeat = 0, nextOnset = 4, beatFb = 0;
 function remaining(b) { return L.perNote - b.count - notes.filter(n => n.bin === b).length - flying.filter(n => n.bin === b).length; }
 function spawn() {
   const open = bins.filter(b => remaining(b) > 0);
@@ -78,9 +81,46 @@ function addScore(n) {
   score += pts; popups.push({ x: n.x, y: noteY(n.bin.step) - 40, pts, t: 0 });
 }
 
+function spawnR() {
+  const open = bins.filter(b => remaining(b) > 0);
+  if (!open.length) return false;
+  const b = open[Math.floor(Math.random() * open.length)], d = L.figs[Math.floor(Math.random() * L.figs.length)];
+  notes.push({ bin: b, onset: nextOnset, d, onTune: 0, resolved: false, failed: false, x: W + 60, done: false });
+  nextOnset += d + (L.gap || 0); return true;
+}
+function updateRhythm(dt) {
+  if (actx && clockTimer) nowBeat = beatNow(); else { beatFb += dt * L.bpm / 60; nowBeat = beatFb; }
+  const ahead = (W + 60 - LINE_X) / PPB;
+  while (nextOnset - nowBeat < ahead && spawnR());
+  const p = currentPitch(), spb = 60 / L.bpm;
+  for (const n of notes) {
+    n.x = LINE_X + (n.onset - nowBeat) * PPB;
+    n.active = !n.resolved && nowBeat >= n.onset && nowBeat <= n.onset + n.d;
+    n.good = n.active && p && p.midi === n.bin.midi && Math.abs(p.cents) <= L.tol;
+    n.near = n.active && p && p.midi === n.bin.midi && !n.good;
+    if (n.good) { n.onTune += dt; n.centsSum = (n.centsSum || 0) + Math.abs(p.cents); n.centsN = (n.centsN || 0) + 1; }
+    if (!n.resolved && nowBeat > n.onset + n.d) {
+      n.resolved = true; n.cover = n.onTune / (n.d * spb);
+      if (n.cover >= (L.cover || 0.65)) {
+        const tuneF = Math.max(0, 1 - (n.centsSum / Math.max(1, n.centsN)) / L.tol), pts = Math.round(50 + 30 * Math.min(1, n.cover) + 20 * tuneF);
+        score += pts; popups.push({ x: LINE_X, y: noteY(n.bin.step) - 40, pts, t: 0 });
+        n.done = true; flying.push({ bin: n.bin, x0: LINE_X, y0: noteY(n.bin.step), t: 0 });
+      } else n.failed = true;
+    }
+    if (n.failed && n.x < MONSTER_X + 40) { n.done = true; misses++; chomp = 0.35; }
+  }
+  notes = notes.filter(n => !n.done);
+  for (const f of flying) f.t += dt / 0.7;
+  for (const f of flying.filter(f => f.t >= 1)) f.bin.count++;
+  flying = flying.filter(f => f.t < 1);
+  if (bins.every(b => b.count >= L.perNote)) { state = 'win'; stopClock(); saveResult(levelIdx, starsFor(misses), score); }
+  for (const q of popups) q.t += dt; popups = popups.filter(q => q.t < 1);
+}
+
 function update(dt) {
   t += dt; mouth = (Math.sin(t * 8) + 1) / 2; if (chomp > 0) chomp -= dt;
   if (state !== 'play') return;
+  if (L.rhythm) { updateRhythm(dt); return; }
   spawnT -= dt; if (spawnT <= 0) { spawn(); spawnT = L.spawn; }
   const p = currentPitch();
   for (const n of notes) {
@@ -99,7 +139,7 @@ function update(dt) {
   for (const f of flying) f.t += dt / 0.7;
   for (const f of flying.filter(f => f.t >= 1)) f.bin.count++;
   flying = flying.filter(f => f.t < 1);
-  if (bins.every(b => b.count >= L.perNote)) { state = 'win'; saveResult(levelIdx, starsFor(misses), score); }
+  if (bins.every(b => b.count >= L.perNote)) { state = 'win'; stopClock(); saveResult(levelIdx, starsFor(misses), score); }
   for (const q of popups) q.t += dt; popups = popups.filter(q => q.t < 1);
 }
 
@@ -110,17 +150,26 @@ function drawStaff() {
   g.strokeStyle = '#e8e0ff'; g.lineWidth = 2;
   for (let i = 0; i < 5; i++) { const y = STAFF_BOTTOM - i * LINE_GAP; g.beginPath(); g.moveTo(STAFF_X0, y); g.lineTo(STAFF_X1, y); g.stroke(); }
   g.fillStyle = '#e8e0ff'; g.font = 'italic 110px Georgia, serif'; g.textAlign = 'center'; g.fillText('𝄞', STAFF_X0 + 40, STAFF_BOTTOM + 10);
-  g.fillStyle = 'rgba(105,240,174,.12)'; g.fillRect(ZONE_X0, STAFF_BOTTOM - 4 * LINE_GAP - 60, ZONE_X1 - ZONE_X0, 4 * LINE_GAP + 120);
+  if (L.rhythm) drawBeatGrid(); else g.fillStyle = 'rgba(105,240,174,.12)', g.fillRect(ZONE_X0, STAFF_BOTTOM - 4 * LINE_GAP - 60, ZONE_X1 - ZONE_X0, 4 * LINE_GAP + 120);
 }
-function drawNote(x, y, color, step) {
+function drawBeatGrid() {
+  const top = STAFF_BOTTOM - 4 * LINE_GAP - 40, bot = STAFF_BOTTOM + 40;
+  for (let k = Math.floor(nowBeat); k < nowBeat + (W - LINE_X) / PPB + 1; k++) {
+    const x = LINE_X + (k - nowBeat) * PPB; if (x < STAFF_X0 + 90 || x > STAFF_X1) continue;
+    g.strokeStyle = k % 4 === 0 ? 'rgba(232,224,255,.45)' : 'rgba(232,224,255,.15)'; g.lineWidth = k % 4 === 0 ? 3 : 1;
+    g.beginPath(); g.moveTo(x, top); g.lineTo(x, bot); g.stroke();
+  }
+  g.strokeStyle = '#69f0ae'; g.lineWidth = 4; g.beginPath(); g.moveTo(LINE_X, top - 20); g.lineTo(LINE_X, bot + 20); g.stroke();
+}
+function drawNote(x, y, color, step, hollow) {
   g.strokeStyle = '#e8e0ff'; g.lineWidth = 2;
   if (step !== undefined) { // líneas adicionales
     for (let s = 0; s >= step; s -= 2) { const ly = noteY(s); g.beginPath(); g.moveTo(x - 20, ly); g.lineTo(x + 20, ly); g.stroke(); }
     for (let s = 12; s <= step; s += 2) { const ly = noteY(s); g.beginPath(); g.moveTo(x - 20, ly); g.lineTo(x + 20, ly); g.stroke(); }
   }
   g.fillStyle = color; g.strokeStyle = color; g.lineWidth = 3;
-  g.beginPath(); g.ellipse(x, y, 14, 10, -0.35, 0, 7); g.fill();
-  g.beginPath(); const up = step !== undefined && step < 6; // plica
+  g.beginPath(); g.ellipse(x, y, 14, 10, -0.35, 0, 7); if (hollow) { g.lineWidth = 4; g.stroke(); g.fillStyle = '#1b1238'; g.beginPath(); g.ellipse(x, y, 8, 5, -0.35, 0, 7); g.fill(); } else g.fill();
+  g.lineWidth = 3; g.beginPath(); const up = step !== undefined && step < 6; // plica
   if (up) { g.moveTo(x + 12, y - 2); g.lineTo(x + 12, y - 70); } else { g.moveTo(x - 12, y + 2); g.lineTo(x - 12, y + 70); } g.stroke();
 }
 function drawMonster() {
@@ -154,8 +203,9 @@ function draw() {
       g.font = '20px system-ui'; g.fillText(lv.name, r.x + r.w / 2, r.y + 72);
       if (res) { g.font = '24px system-ui'; g.fillText('⭐'.repeat(res.stars) + '☆'.repeat(3 - res.stars) + '  ' + res.best + ' pts', r.x + r.w / 2, r.y + 106); }
     });
+    g.fillStyle = '#3a2f66'; g.beginPath(); g.roundRect(MIXBTN.x, MIXBTN.y, MIXBTN.w, MIXBTN.h, 14); g.fill(); g.fillStyle = '#fff'; g.font = '24px system-ui'; g.textAlign = 'center'; g.fillText('🔊 Sonido en ritmos: ' + MIX_NAMES[mixMode], W / 2, MIXBTN.y + 34);
     g.font = '18px system-ui'; g.fillStyle = '#aaa'; g.textAlign = 'center';
-    g.fillText('Teclas de prueba (sin oboe): 1, 2, 3… = notas del nivel de izquierda a derecha, Q = primera nota desafinada', W / 2, 690);
+    g.fillText('Teclas de prueba (sin oboe): 1, 2, 3… = notas del nivel de izquierda a derecha, Q = primera nota desafinada', W / 2, 695);
     drawVersion();
     return;
   }
@@ -164,9 +214,14 @@ function draw() {
   g.textAlign = 'right'; g.fillText('Puntos: ' + score + ' · Fallos: ' + misses, W - 24, 40);
   g.fillStyle = '#ffffff22'; g.beginPath(); g.roundRect(W / 2 - 60, 12, 120, 40, 10); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '22px system-ui'; g.fillText('Menú', W / 2, 40);
   for (const n of notes) {
-    const col = n.good ? '#69f0ae' : n.near ? '#ffca28' : '#ffffff';
-    drawNote(n.x, noteY(n.bin.step), col, n.bin.step);
-    if (n.inZone) { // barra de mantener la nota
+    const col = n.good ? '#69f0ae' : n.near ? '#ffca28' : n.failed ? '#ff8a80' : '#ffffff';
+    if (L.rhythm) {   // cola con la duración y relleno según lo tocado
+      const y = noteY(n.bin.step), len = n.d * PPB - 22, spb = 60 / L.bpm;
+      g.fillStyle = '#ffffff25'; g.beginPath(); g.roundRect(n.x, y - 6, len, 12, 6); g.fill();
+      g.fillStyle = '#69f0ae'; g.beginPath(); g.roundRect(n.x, y - 6, Math.max(0, len * Math.min(1, n.onTune / (n.d * spb))), 12, 6); g.fill();
+      drawNote(n.x, y, col, n.bin.step, n.d >= 2);
+    } else drawNote(n.x, noteY(n.bin.step), col, n.bin.step);
+    if (!L.rhythm && n.inZone) { // barra de mantener la nota
       g.fillStyle = '#ffffff30'; g.fillRect(n.x - 30, noteY(n.bin.step) - 100, 60, 8);
       g.fillStyle = '#69f0ae'; g.fillRect(n.x - 30, noteY(n.bin.step) - 100, 60 * Math.min(1, n.hold / L.hold), 8);
     }
@@ -176,6 +231,7 @@ function draw() {
     const x = f.x0 + (tx - f.x0) * k, y = f.y0 + (ty - f.y0) * k - Math.sin(Math.PI * k) * 120;
     g.fillStyle = '#69f0ae'; g.beginPath(); g.ellipse(x, y, 14, 10, -0.35, 0, 7); g.fill();
   }
+  if (L.rhythm && nowBeat >= 0 && nowBeat < 4) { g.fillStyle = '#ffca28'; g.font = 'bold 120px system-ui'; g.textAlign = 'center'; g.fillText(String(Math.floor(nowBeat) + 1), W / 2, 200); }
   for (const q of popups) { g.globalAlpha = 1 - q.t; g.fillStyle = '#69f0ae'; g.font = 'bold 30px system-ui'; g.textAlign = 'center'; g.fillText('+' + q.pts, q.x, q.y - 40 * q.t); g.globalAlpha = 1; }
   const p = currentPitch(); // indicador de lo que oye el juego
   g.textAlign = 'center'; g.font = '28px system-ui'; g.fillStyle = '#ddd';
@@ -194,22 +250,25 @@ function drawVersion() { g.font = '16px system-ui'; g.fillStyle = '#9a93b8'; g.t
 
 // ---------- Bucle y entrada táctil ----------
 function frame(ts) { const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts; update(dt); draw(); requestAnimationFrame(frame); }
-function levelBtn(i) { const c = i % 3, r = Math.floor(i / 3), n = r === 0 ? Math.min(3, LEVELS.length) : LEVELS.length - 3; const x0 = (W - (n * 340 - 40)) / 2; return { x: x0 + c * 340, y: 220 + r * 180, w: 300, h: 140 }; }
+function levelBtn(i) { const c = i % 4, r = Math.floor(i / 4), n = Math.min(4, LEVELS.length - r * 4); const x0 = (W - (n * 310 - 30)) / 2; return { x: x0 + c * 310, y: 215 + r * 165, w: 280, h: 140 }; }
+const MIXBTN = { x: W / 2 - 190, y: 600, w: 380, h: 52 };
 const who = document.getElementById('who'), whoIn = document.getElementById('whoIn'), list = document.getElementById('students');
 function setStudent(n) { student = n.trim(); }
 function refreshList() { const d = db(); list.innerHTML = Object.keys(d.students).map(n => '<option value="' + n.replace(/"/g, '&quot;') + '">').join(''); }
 refreshList(); whoIn.value = db().last || ''; setStudent(whoIn.value);
 whoIn.addEventListener('input', () => setStudent(whoIn.value));
 who.style.display = 'block';
-function toMenu() { state = 'menu'; who.style.display = 'block'; refreshList(); }
+function toMenu() { stopClock(); state = 'menu'; who.style.display = 'block'; refreshList(); }
 function canvasPoint(e) {
   const r = cv.getBoundingClientRect(), k = Math.min(r.width / W, r.height / H);
   return { x: (e.clientX - r.left - (r.width - W * k) / 2) / k, y: (e.clientY - r.top - (r.height - H * k) / 2) / k };
 }
 cv.addEventListener('pointerdown', async e => {
   const p = canvasPoint(e);
+  ensureAudio();
   if (!micOn && !micTried) { micTried = true; await startMic(); }
   if (state === 'menu') {
+    if (p.x >= MIXBTN.x && p.x <= MIXBTN.x + MIXBTN.w && p.y >= MIXBTN.y && p.y <= MIXBTN.y + MIXBTN.h) { cycleMix(); return; }
     if (!student) { whoIn.focus(); return; }
     LEVELS.forEach((_, i) => { const r = levelBtn(i); if (unlocked(i) && p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) { who.style.display = 'none'; startLevel(i); } });
   } else if (state === 'play') { if (p.x > W / 2 - 60 && p.x < W / 2 + 60 && p.y < 54) toMenu(); }
