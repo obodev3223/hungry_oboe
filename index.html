@@ -10,6 +10,11 @@
 </style>
 </head>
 <body>
+<div id="who" style="display:none;position:fixed;top:88px;left:0;right:0;text-align:center;z-index:2">
+  <input id="whoIn" list="students" placeholder="Tu nombre" maxlength="20" autocomplete="off"
+    style="font-size:22px;padding:8px 14px;border-radius:10px;border:2px solid #7c4dff;background:#1b1530;color:#fff;text-align:center">
+  <datalist id="students"></datalist>
+</div>
 <canvas id="c" width="1280" height="720"></canvas>
 <script src="pitch.js"></script>
 <script src="levels.js"></script>
