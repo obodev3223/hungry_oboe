@@ -156,6 +156,7 @@ function draw() {
     });
     g.font = '18px system-ui'; g.fillStyle = '#aaa'; g.textAlign = 'center';
     g.fillText('Teclas de prueba (sin oboe): 1, 2, 3… = notas del nivel de izquierda a derecha, Q = primera nota desafinada', W / 2, 690);
+    drawVersion();
     return;
   }
   drawStaff(); drawMonster(); drawBins();
@@ -186,7 +187,10 @@ function draw() {
     g.font = '30px system-ui'; g.fillText('Puntos: ' + score + ' · Fallos: ' + misses, W / 2, 470);
     g.font = '26px system-ui'; g.fillText('Toca para volver al menú', W / 2, 530);
   }
+  drawVersion();
 }
+
+function drawVersion() { g.font = '16px system-ui'; g.fillStyle = '#9a93b8'; g.textAlign = 'right'; g.fillText('v' + VERSION, W - 12, H - 10); }
 
 // ---------- Bucle y entrada táctil ----------
 function frame(ts) { const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts; update(dt); draw(); requestAnimationFrame(frame); }
