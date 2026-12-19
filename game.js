@@ -193,11 +193,12 @@ function drawNote(x, y, color, step, hollow, acc) {
   }
   g.fillStyle = color; g.strokeStyle = color; g.lineWidth = 3; g.shadowColor = color; g.shadowBlur = 14;
   if (acc) { g.font = 'bold 34px system-ui'; g.textAlign = 'center'; g.fillText(acc === '#' ? '♯' : '♭', x - 30, y + 11); }
-  g.beginPath(); g.ellipse(x, y, 14, 10, -0.35, 0, 7); if (hollow) { g.lineWidth = 4; g.stroke(); g.fillStyle = '#1b1238'; g.beginPath(); g.ellipse(x, y, 8, 5, -0.35, 0, 7); g.fill(); } else g.fill();
+  if (!R3.on()) { g.beginPath(); g.ellipse(x, y, 14, 10, -0.35, 0, 7); if (hollow) { g.lineWidth = 4; g.stroke(); g.fillStyle = '#1b1238'; g.beginPath(); g.ellipse(x, y, 8, 5, -0.35, 0, 7); g.fill(); } else g.fill(); }
   g.shadowBlur = 0; g.lineWidth = 3; g.beginPath(); const up = step !== undefined && step < 6; // plica
   if (up) { g.moveTo(x + 12, y - 2); g.lineTo(x + 12, y - 70); } else { g.moveTo(x - 12, y + 2); g.lineTo(x - 12, y + 70); } g.stroke();
 }
 function drawMonster() {
+  if (R3.on()) return;
   const x = MONSTER_X, by = STAFF_BOTTOM - 2 * LINE_GAP, r = 70, open = (chomp > 0 ? 1 : mouth);
   const bob = Math.sin(t * 5) * 4, y = by + bob, sad = chomp > 0;
   // sombra
@@ -258,8 +259,9 @@ function draw() {
     g.fillStyle = '#3a2f66'; g.beginPath(); g.roundRect(MIXBTN.x, MIXBTN.y, MIXBTN.w, MIXBTN.h, 14); g.fill(); g.fillStyle = '#fff'; g.font = '24px system-ui'; g.textAlign = 'center'; g.fillText('🔊 Sonido en ritmos: ' + MIX_NAMES[mixMode], MIXBTN.x + MIXBTN.w / 2, MIXBTN.y + 34);
     g.fillStyle = '#3a2f66'; g.beginPath(); g.roundRect(ACHBTN.x, ACHBTN.y, ACHBTN.w, ACHBTN.h, 14); g.fill(); g.fillStyle = '#fff'; g.fillText('🏆 Logros', ACHBTN.x + ACHBTN.w / 2, ACHBTN.y + 34);
     g.fillStyle = '#3a2f66'; g.beginPath(); g.roundRect(CFGBTN.x, CFGBTN.y, CFGBTN.w, CFGBTN.h, 14); g.fill(); g.fillStyle = '#fff'; g.fillText('⚙ Configurar niveles', CFGBTN.x + CFGBTN.w / 2, CFGBTN.y + 34);
-    g.font = '18px system-ui'; g.fillStyle = '#aaa'; g.textAlign = 'center';
-    g.fillText('Teclas de prueba (sin oboe): 1, 2, 3… = notas del nivel de izquierda a derecha, Q = primera nota desafinada', W / 2, 695);
+    g.fillStyle = '#3a2f66'; g.beginPath(); g.roundRect(VIEWBTN.x, VIEWBTN.y, VIEWBTN.w, VIEWBTN.h, 12); g.fill(); g.fillStyle = '#fff'; g.font = '22px system-ui'; g.textAlign = 'center'; g.fillText('🧊 Vista 3D: ' + (view3d ? (R3.failed() ? 'no disponible' : 'sí') : 'no'), VIEWBTN.x + VIEWBTN.w / 2, VIEWBTN.y + 28);
+    g.font = '16px system-ui'; g.fillStyle = '#aaa'; g.textAlign = 'center';
+    g.fillText('Teclas de prueba (sin oboe): 1, 2, 3… = notas del nivel de izquierda a derecha, Q = primera nota desafinada', W / 2, 716);
     drawVersion();
     return;
   }
@@ -284,7 +286,7 @@ function draw() {
   for (const f of flying) { // salto parabólico al contenedor
     const i = bins.indexOf(f.bin), tx = binX(i), ty = BIN_Y - 40, k = f.t;
     const x = f.x0 + (tx - f.x0) * k, y = f.y0 + (ty - f.y0) * k - Math.sin(Math.PI * k) * 120;
-    FX.trail(x, y, '#69f0ae'); g.shadowColor = '#69f0ae'; g.shadowBlur = 18; g.fillStyle = '#69f0ae'; g.beginPath(); g.ellipse(x, y, 14, 10, -0.35, 0, 7); g.fill(); g.shadowBlur = 0;
+    FX.trail(x, y, '#69f0ae'); if (!R3.on()) { g.shadowColor = '#69f0ae'; g.shadowBlur = 18; g.fillStyle = '#69f0ae'; g.beginPath(); g.ellipse(x, y, 14, 10, -0.35, 0, 7); g.fill(); g.shadowBlur = 0; }
   }
   if (L.rhythm && nowBeat >= 0 && nowBeat < 4) { g.fillStyle = '#ffca28'; g.font = 'bold 120px system-ui'; g.textAlign = 'center'; g.fillText(String(Math.floor(nowBeat) + 1), W / 2, 200); }
   for (const q of popups) { g.globalAlpha = 1 - q.t; g.fillStyle = '#69f0ae'; g.font = 'bold 30px system-ui'; g.textAlign = 'center'; g.fillText('+' + q.pts, q.x, q.y - 40 * q.t); g.globalAlpha = 1; }
@@ -336,9 +338,9 @@ function placeUI() {
     Object.assign(cfgName.style, { left: (ox + 340 * k) + 'px', top: (oy + 150 * k) + 'px', width: (470 * k) + 'px', height: (46 * k) + 'px', fontSize: (20 * k) + 'px' });
   }
 }
-function frame(ts) { placeUI(); const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts; update(dt); draw(); drawToasts(dt); requestAnimationFrame(frame); }
+function frame(ts) { placeUI(); const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts; update(dt); draw(); drawToasts(dt); R3.render(t); requestAnimationFrame(frame); }
 function levelBtn(i) { const c = i % 4, r = Math.floor(i / 4), n = Math.min(4, LEVELS.length - r * 4); const x0 = (W - (n * 310 - 30)) / 2; return { x: x0 + c * 310, y: 215 + r * 165, w: 280, h: 140 }; }
-const MIXBTN = { x: 140, y: 600, w: 380, h: 52 }, ACHBTN = { x: 540, y: 600, w: 250, h: 52 }, CFGBTN = { x: 810, y: 600, w: 330, h: 52 };
+const MIXBTN = { x: 140, y: 600, w: 380, h: 52 }, ACHBTN = { x: 540, y: 600, w: 250, h: 52 }, CFGBTN = { x: 810, y: 600, w: 330, h: 52 }, VIEWBTN = { x: 540, y: 664, w: 250, h: 40 };
 const hit = (b, p) => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h;
 const who = document.getElementById('who'), whoIn = document.getElementById('whoIn'), list = document.getElementById('students');
 function setStudent(n) { student = n.trim(); if (student) loadStudent(); else { S = null; A = null; loadedFor = null; } sessionSecs = 0; }
@@ -358,6 +360,7 @@ cv.addEventListener('pointerdown', async e => {
   if (!micOn && !micTried) { micTried = true; await startMic(); }
   if (state === 'menu') {
     if (hit(MIXBTN, p)) { cycleMix(); previewMix(); return; }
+    if (hit(VIEWBTN, p)) { R3.toggle(); return; }
     if (hit(CFGBTN, p)) { openConfig(); return; }
     if (hit(ACHBTN, p)) { if (!student) { whoIn.focus(); return; } ensureStudent(); who.style.display = 'none'; state = 'ach'; return; }
     if (!student) { whoIn.focus(); return; }
