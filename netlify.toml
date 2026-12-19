@@ -1,0 +1,4 @@
+# Sitio estático: sin paso de compilación, se publica la carpeta raíz.
+[build]
+  publish = "."
+  command = ""
