@@ -1,7 +1,9 @@
 // Pantalla "Configurar niveles": interfaz inmediata dibujada en el canvas.
 let cfgIdx = 0, cfgBtns = [], cfgMsg = '';
-const CFG_NOTES = ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5', 'D5', 'E5', 'F5', 'G5'];
-const NOTE_LABEL = n => SOLFEO[n[0]] + (n[1] === '4' ? '' : n[1] === '5' ? '⁵' : n[1]);
+const CFG_NOTES = ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5', 'D5', 'E5', 'F5', 'G5', 'A5', 'B5', 'C6'];
+const CFG_ALT = ['C#4', 'Eb4', 'F#4', 'G#4', 'Ab4', 'Bb4', 'C#5', 'Eb5', 'F#5', 'G#5', 'Ab5', 'Bb5'];
+const SUP = { 4: '', 5: '⁵', 6: '⁶' };
+const NOTE_LABEL = n => parse(n).label + (SUP[n[n.length - 1]] || '');
 const cfgName = document.getElementById('cfgName'), io = document.getElementById('io'), ioText = document.getElementById('ioText');
 const rnd = (v, d) => Math.round(v * d) / d;
 
@@ -68,9 +70,10 @@ function drawConfig() {
   button(1030, 150, 150, 46, 'Ritmo', () => setRhythm(true), !!l.rhythm);
   // notas
   g.fillStyle = '#ddd'; g.font = '20px system-ui'; g.textAlign = 'left'; g.fillText('Notas del nivel (de 1 a 6):', 110, 232);
-  CFG_NOTES.forEach((n, i) => button(80 + i * 100, 244, 92, 46, NOTE_LABEL(n), () => toggleNote(n), l.notes.includes(n)));
+  CFG_NOTES.forEach((n, i) => button(70 + i * 76, 244, 70, 46, NOTE_LABEL(n), () => toggleNote(n), l.notes.includes(n)));
+  CFG_ALT.forEach((n, i) => button(70 + i * 76, 298, 70, 46, NOTE_LABEL(n), () => toggleNote(n), l.notes.includes(n)));
   // parámetros
-  const col1 = 110, col2 = 690; let y = 320;
+  const col1 = 110, col2 = 690; let y = 366;
   stepper('Aciertos por nota', 'perNote', 1, 12, 1, v => v, col1, y);
   stepper('Fallos permitidos', 'maxMisses', 0, 30, 1, v => v, col2, y, 0);
   y += 64; stepper('Margen afinación (cents)', 'tol', 5, 50, 1, v => '±' + v, col1, y);
@@ -86,10 +89,10 @@ function drawConfig() {
     button(col2 + 430, y, 120, 46, 'Blanca', () => toggleFig(2), l.figs.includes(2));
   }
   y += 64;
-  button(110, 560, 400, 46, 'Desbloquear todos los niveles: ' + (unlockAll ? 'Sí' : 'No'), () => { unlockAll = !unlockAll; try { localStorage.setItem('hungry_oboe_unlock', unlockAll ? '1' : '0'); } catch (e) {} }, unlockAll);
-  button(530, 560, 300, 46, '▶ Probar este nivel', () => { cfgName.style.display = 'none'; saveLevels(); startLevel(cfgIdx); fromConfig = true; });
-  button(850, 560, 320, 46, 'Restablecer todos', () => { LEVELS = JSON.parse(JSON.stringify(DEFAULT_LEVELS)); saveLevels(); cfgGo(0); cfgMsg = 'Niveles originales restaurados.'; });
-  g.fillStyle = '#ffca28'; g.textAlign = 'center'; g.font = '22px system-ui'; g.fillText(cfgMsg, W / 2, 650);
+  button(110, 580, 400, 46, 'Desbloquear todos los niveles: ' + (unlockAll ? 'Sí' : 'No'), () => { unlockAll = !unlockAll; try { localStorage.setItem('hungry_oboe_unlock', unlockAll ? '1' : '0'); } catch (e) {} }, unlockAll);
+  button(530, 580, 300, 46, '▶ Probar este nivel', () => { cfgName.style.display = 'none'; saveLevels(); startLevel(cfgIdx); fromConfig = true; });
+  button(850, 580, 320, 46, 'Restablecer todos', () => { LEVELS = JSON.parse(JSON.stringify(DEFAULT_LEVELS)); saveLevels(); cfgGo(0); cfgMsg = 'Niveles originales restaurados.'; });
+  g.fillStyle = '#ffca28'; g.textAlign = 'center'; g.font = '22px system-ui'; g.fillText(cfgMsg, W / 2, 660);
   g.fillStyle = '#8d86a8'; g.font = '17px system-ui'; g.fillText('Los cambios se guardan solos en este dispositivo. Usa Exportar/Importar para pasarlos a otro iPad.', W / 2, 690);
 }
 function configClick(p) {

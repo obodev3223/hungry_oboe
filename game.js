@@ -7,7 +7,11 @@ const A4 = 442;
 const STEP = { C: 0, D: 1, E: 2, F: 3, G: 4, A: 5, B: 6 };
 const SEMI = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const SOLFEO = { C: 'Do', D: 'Re', E: 'Mi', F: 'Fa', G: 'Sol', A: 'La', B: 'Si' };
-function parse(n) { const l = n[0], o = +n[n.length - 1]; return { id: n, label: SOLFEO[l], step: STEP[l] + 7 * (o - 4), midi: 12 * (o + 1) + SEMI[l] }; }
+// Notas: letra + alteración opcional (# sostenido, b bemol) + octava. Ej.: 'G4', 'F#4', 'Bb4'. Sol♯ y La♭ suenan igual (mismo midi) pero se escriben distinto.
+function parse(n) {
+  const m = /^([A-G])([#b]?)(\d)$/.exec(n), l = m[1], acc = m[2], o = +m[3], d = acc === '#' ? 1 : acc === 'b' ? -1 : 0;
+  return { id: n, acc, label: SOLFEO[l] + (d > 0 ? '♯' : d < 0 ? '♭' : ''), step: STEP[l] + 7 * (o - 4), midi: 12 * (o + 1) + SEMI[l] + d };
+}
 
 // ---------- Pentagrama ----------
 const STAFF_X0 = 150, STAFF_X1 = W - 60, LINE_GAP = 26, STAFF_BOTTOM = 330; // línea inferior = Mi4 (step 2)
@@ -166,13 +170,14 @@ function drawBeatGrid() {
   }
   g.strokeStyle = '#69f0ae'; g.lineWidth = 4; g.beginPath(); g.moveTo(LINE_X, top - 20); g.lineTo(LINE_X, bot + 20); g.stroke();
 }
-function drawNote(x, y, color, step, hollow) {
+function drawNote(x, y, color, step, hollow, acc) {
   g.strokeStyle = '#e8e0ff'; g.lineWidth = 2;
   if (step !== undefined) { // líneas adicionales
     for (let s = 0; s >= step; s -= 2) { const ly = noteY(s); g.beginPath(); g.moveTo(x - 20, ly); g.lineTo(x + 20, ly); g.stroke(); }
     for (let s = 12; s <= step; s += 2) { const ly = noteY(s); g.beginPath(); g.moveTo(x - 20, ly); g.lineTo(x + 20, ly); g.stroke(); }
   }
   g.fillStyle = color; g.strokeStyle = color; g.lineWidth = 3;
+  if (acc) { g.font = 'bold 34px system-ui'; g.textAlign = 'center'; g.fillText(acc === '#' ? '♯' : '♭', x - 30, y + 11); }
   g.beginPath(); g.ellipse(x, y, 14, 10, -0.35, 0, 7); if (hollow) { g.lineWidth = 4; g.stroke(); g.fillStyle = '#1b1238'; g.beginPath(); g.ellipse(x, y, 8, 5, -0.35, 0, 7); g.fill(); } else g.fill();
   g.lineWidth = 3; g.beginPath(); const up = step !== undefined && step < 6; // plica
   if (up) { g.moveTo(x + 12, y - 2); g.lineTo(x + 12, y - 70); } else { g.moveTo(x - 12, y + 2); g.lineTo(x - 12, y + 70); } g.stroke();
@@ -226,8 +231,8 @@ function draw() {
       const y = noteY(n.bin.step), len = n.d * PPB - 22, spb = 60 / L.bpm;
       g.fillStyle = '#ffffff25'; g.beginPath(); g.roundRect(n.x, y - 6, len, 12, 6); g.fill();
       g.fillStyle = '#69f0ae'; g.beginPath(); g.roundRect(n.x, y - 6, Math.max(0, len * Math.min(1, n.onTune / (n.d * spb))), 12, 6); g.fill();
-      drawNote(n.x, y, col, n.bin.step, n.d >= 2);
-    } else drawNote(n.x, noteY(n.bin.step), col, n.bin.step);
+      drawNote(n.x, y, col, n.bin.step, n.d >= 2, n.bin.acc);
+    } else drawNote(n.x, noteY(n.bin.step), col, n.bin.step, false, n.bin.acc);
     if (!L.rhythm && n.inZone) { // barra de mantener la nota
       g.fillStyle = '#ffffff30'; g.fillRect(n.x - 30, noteY(n.bin.step) - 100, 60, 8);
       g.fillStyle = '#69f0ae'; g.fillRect(n.x - 30, noteY(n.bin.step) - 100, 60 * Math.min(1, n.hold / L.hold), 8);

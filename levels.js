@@ -19,7 +19,7 @@ const DEFAULT_LEVELS = [
 const LEVELS_KEY = 'hungry_oboe_levels_v1';
 function validLevels(a) {
   return Array.isArray(a) && a.length > 0 && a.every(l => l && Array.isArray(l.notes) && l.notes.length >= 1 && l.notes.length <= 6 &&
-    l.notes.every(n => /^[A-G][0-9]$/.test(n)) && +l.perNote > 0 && +l.tol > 0);
+    l.notes.every(n => /^[A-G][#b]?[0-9]$/.test(n)) && +l.perNote > 0 && +l.tol > 0);
 }
 function loadLevels() {
   try { const a = JSON.parse(localStorage.getItem(LEVELS_KEY)); if (validLevels(a)) return a; } catch (e) {}
