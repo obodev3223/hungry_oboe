@@ -88,6 +88,7 @@ function drawConfig() {
     button(col2 + 300, y, 120, 46, 'Negra', () => toggleFig(1), l.figs.includes(1));
     button(col2 + 430, y, 120, 46, 'Blanca', () => toggleFig(2), l.figs.includes(2));
   }
+  button(110, 500, 640, 46, 'Acelerar con los aciertos (+4 % cada uno, hasta ×1,6): ' + (l.accel ? 'Sí' : 'No'), () => { l.accel = !l.accel; saveLevels(); }, !!l.accel);
   y += 64;
   button(110, 580, 400, 46, 'Desbloquear todos los niveles: ' + (unlockAll ? 'Sí' : 'No'), () => { unlockAll = !unlockAll; try { localStorage.setItem('hungry_oboe_unlock', unlockAll ? '1' : '0'); } catch (e) {} }, unlockAll);
   button(530, 580, 300, 46, '▶ Probar este nivel', () => { cfgName.style.display = 'none'; saveLevels(); startLevel(cfgIdx); fromConfig = true; });

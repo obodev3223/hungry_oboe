@@ -48,3 +48,8 @@ function previewMix() {
   if (mixMode === 'metro') { for (let i = 0; i < 4; i++) click(t + i * spb, i === 0); }
   else { bassNote(t, 98, 0.8); hat(t + 0.25); hat(t + 0.5); bassNote(t + 1, 130.8, 0.8); hat(t + 1.25); hat(t + 1.5); }
 }
+
+// Cambia el tempo sin saltos: se mantiene la posición actual en pulsos
+function setClockBpm(bpm) {
+  const b = beatNow(); clockBpm = bpm; clockT0 = actx.currentTime - b * 60 / bpm;
+}

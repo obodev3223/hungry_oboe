@@ -67,9 +67,18 @@ function startLevel(i) {
   const parsed = L.notes.map(parse);
   bins = parsed.map(n => ({ ...n, count: 0 }));
   notes = []; flying = []; misses = 0; score = 0; popups = []; spawnT = 1; state = 'play';
-  nowBeat = -1; nextOnset = 4; beatFb = 0;
+  nowBeat = -1; nextOnset = 4; beatFb = 0; accelMul = 1;
   if (L.rhythm) { if (actx) startClock(L.bpm); else beatFb = -0.3 * L.bpm / 60; }
 }
+let accelMul = 1;
+const ACCEL_STEP = 0.04, ACCEL_MAX = 1.6;   // +4 % por acierto, hasta ×1,6
+const bpmNow = () => L.bpm * accelMul;
+function bump() {
+  if (!L.accel) return;
+  accelMul = Math.min(ACCEL_MAX, rnd2(accelMul + ACCEL_STEP));
+  if (L.rhythm && actx && clockTimer) setClockBpm(bpmNow());
+}
+const rnd2 = v => Math.round(v * 100) / 100;
 let spawnT = 0, nowBeat = 0, nextOnset = 4, beatFb = 0;
 function remaining(b) { return L.perNote - b.count - notes.filter(n => n.bin === b).length - flying.filter(n => n.bin === b).length; }
 function spawn() {
@@ -80,7 +89,7 @@ function spawn() {
 }
 
 function addScore(n) {
-  const zoneTime = (ZONE_X1 - ZONE_X0) / L.speed, react = t - n.tIn;
+  const zoneTime = (ZONE_X1 - ZONE_X0) / (L.speed * accelMul), react = t - n.tIn;
   const speedF = Math.max(0, Math.min(1, 1 - (react - L.hold) / (zoneTime - L.hold))); // 1 = muy rápido
   const tuneF = Math.max(0, 1 - (n.centsSum / Math.max(1, n.centsN)) / L.tol);          // 1 = clavada
   const pts = Math.round(60 + 20 * speedF + 20 * tuneF);
@@ -95,10 +104,10 @@ function spawnR() {
   nextOnset += d + (L.gap || 0); return true;
 }
 function updateRhythm(dt) {
-  if (actx && clockTimer) nowBeat = beatNow(); else { beatFb += dt * L.bpm / 60; nowBeat = beatFb; }
+  if (actx && clockTimer) nowBeat = beatNow(); else { beatFb += dt * bpmNow() / 60; nowBeat = beatFb; }
   const ahead = (W + 60 - LINE_X) / PPB;
   while (nextOnset - nowBeat < ahead && spawnR());
-  const p = currentPitch(), spb = 60 / L.bpm;
+  const p = currentPitch(), spb = 60 / bpmNow();
   for (const n of notes) {
     n.x = LINE_X + (n.onset - nowBeat) * PPB;
     n.active = !n.resolved && nowBeat >= n.onset && nowBeat <= n.onset + n.d;
@@ -110,7 +119,7 @@ function updateRhythm(dt) {
       if (n.cover >= (L.cover || 0.65)) {
         const tuneF = Math.max(0, 1 - (n.centsSum / Math.max(1, n.centsN)) / L.tol), pts = Math.round(50 + 30 * Math.min(1, n.cover) + 20 * tuneF);
         score += pts; popups.push({ x: LINE_X, y: noteY(n.bin.step) - 40, pts, t: 0 });
-        n.done = true; flying.push({ bin: n.bin, x0: LINE_X, y0: noteY(n.bin.step), t: 0 });
+        n.done = true; bump(); flying.push({ bin: n.bin, x0: LINE_X, y0: noteY(n.bin.step), t: 0 });
       } else n.failed = true;
     }
     if (n.failed && n.x < MONSTER_X + 40) { n.done = true; misses++; chomp = 0.35; }
@@ -129,10 +138,10 @@ function update(dt) {
   t += dt; mouth = (Math.sin(t * 8) + 1) / 2; if (chomp > 0) chomp -= dt;
   if (state !== 'play') return;
   if (L.rhythm) { updateRhythm(dt); return; }
-  spawnT -= dt; if (spawnT <= 0) { spawn(); spawnT = L.spawn; }
+  spawnT -= dt; if (spawnT <= 0) { spawn(); spawnT = L.spawn / accelMul; }
   const p = currentPitch();
   for (const n of notes) {
-    n.x -= L.speed * dt;
+    n.x -= L.speed * accelMul * dt;
     const inZone = n.x >= ZONE_X0 && n.x <= ZONE_X1;
     n.inZone = inZone;
     n.good = inZone && p && p.midi === n.bin.midi && Math.abs(p.cents) <= L.tol;
@@ -140,7 +149,7 @@ function update(dt) {
     if (inZone && n.tIn === null) n.tIn = t;
     if (n.good) { n.centsSum += Math.abs(p.cents); n.centsN++; }
     if (n.good) n.hold += dt; else if (inZone) n.hold = Math.max(0, n.hold - dt * 0.5);
-    if (n.hold >= L.hold) { n.done = true; addScore(n); flying.push({ bin: n.bin, x0: n.x, y0: noteY(n.bin.step), t: 0 }); }
+    if (n.hold >= L.hold) { n.done = true; addScore(n); bump(); flying.push({ bin: n.bin, x0: n.x, y0: noteY(n.bin.step), t: 0 }); }
     else if (n.x < MONSTER_X + 40) { n.done = true; misses++; chomp = 0.35; }
   }
   notes = notes.filter(n => !n.done); checkLose();
@@ -224,11 +233,12 @@ function draw() {
   drawStaff(); drawMonster(); drawBins();
   g.fillStyle = '#fff'; g.font = '26px system-ui'; g.textAlign = 'left'; g.fillText('Nivel ' + (levelIdx + 1) + ' · ' + L.name, 24, 40);
   g.textAlign = 'right'; g.fillText('Puntos: ' + score + ' · Fallos: ' + misses + (L.maxMisses ? ' / ' + L.maxMisses : ''), W - 24, 40);
+  if (L.accel) { g.fillStyle = '#ffca28'; g.font = '20px system-ui'; g.fillText('⚡ Velocidad ×' + accelMul.toFixed(2), W - 24, 68); }
   g.fillStyle = '#ffffff22'; g.beginPath(); g.roundRect(W / 2 - 60, 12, 120, 40, 10); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '22px system-ui'; g.fillText('Menú', W / 2, 40);
   for (const n of notes) {
     const col = n.good ? '#69f0ae' : n.near ? '#ffca28' : n.failed ? '#ff8a80' : '#ffffff';
     if (L.rhythm) {   // cola con la duración y relleno según lo tocado
-      const y = noteY(n.bin.step), len = n.d * PPB - 22, spb = 60 / L.bpm;
+      const y = noteY(n.bin.step), len = n.d * PPB - 22, spb = 60 / bpmNow();
       g.fillStyle = '#ffffff25'; g.beginPath(); g.roundRect(n.x, y - 6, len, 12, 6); g.fill();
       g.fillStyle = '#69f0ae'; g.beginPath(); g.roundRect(n.x, y - 6, Math.max(0, len * Math.min(1, n.onTune / (n.d * spb))), 12, 6); g.fill();
       drawNote(n.x, y, col, n.bin.step, n.d >= 2, n.bin.acc);
