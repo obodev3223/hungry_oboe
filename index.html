@@ -2,11 +2,20 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b6e7a">
 <title>Hungry Oboe</title>
 <style>
-  html,body{margin:0;height:100%;background:#120d24;overflow:hidden;touch-action:none}
-  canvas{display:block;width:100vw;height:100vh;object-fit:contain}
+  html,body{margin:0;height:100%;background:#0b6e7a;overflow:hidden;touch-action:none}
+  canvas{display:block;position:fixed;left:0;top:0;width:100vw;height:100vh;width:100dvw;height:100dvh;object-fit:contain}
+  html,body{position:fixed;inset:0;width:100%;height:100%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  #rot{display:none;position:fixed;inset:0;z-index:99;background:#0b6e7a;color:#fff;font:bold 26px system-ui;text-align:center;align-items:center;justify-content:center;flex-direction:column}
+  #rot div{font-size:90px;animation:giro 2s ease-in-out infinite}
+  @keyframes giro{0%,30%{transform:rotate(0)}70%,100%{transform:rotate(-90deg)}}
+  @media (orientation:portrait) and (max-width:900px){#rot{display:flex}}
 </style>
 </head>
 <body>
@@ -21,12 +30,26 @@
   <textarea id="ioText" style="width:100%;height:calc(100% - 100px);background:#0f0b1f;color:#cfc8ff;font-family:monospace;font-size:14px;border-radius:8px;box-sizing:border-box"></textarea>
   <div style="margin-top:10px"><button id="ioLoad" style="font-size:18px;padding:8px 20px;margin:0 6px">Cargar</button><button id="ioClose" style="font-size:18px;padding:8px 20px;margin:0 6px">Cerrar</button></div>
 </div>
+<div id="rot"><div>📱</div>Gira el móvil en horizontal<br>para jugar</div>
 <canvas id="c" width="1280" height="720"></canvas>
 <script>
 // Carga los scripts con un parámetro cambiante para que el navegador no use versiones antiguas en caché.
 (function () {
   var q = '?t=' + Date.now();
   ['version.js','pitch.js','audio.js','fx.js','three.min.js','render3d.js','levels.js','config.js','achievements.js','game.js'].forEach(function (f) { document.write('<script src="' + f + q + '"><\/script>'); });
+})();
+</script>
+<script>
+// Pantalla completa y bloqueo horizontal en móviles (al primer toque; iPhone/Safari no lo permite salvo «Añadir a pantalla de inicio»).
+(function () {
+  var done = false;
+  function go() {
+    if (done || !('ontouchstart' in window)) return; done = true;
+    var e = document.documentElement, f = e.requestFullscreen || e.webkitRequestFullscreen;
+    try { if (f && !document.fullscreenElement) { var r = f.call(e); if (r && r.then) r.then(lock, function () {}); else lock(); } else lock(); } catch (x) {}
+    function lock() { try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(function () {}); } catch (x) {} }
+  }
+  document.addEventListener('touchend', go, { once: true }); document.addEventListener('click', go, { once: true });
 })();
 </script>
 </body>

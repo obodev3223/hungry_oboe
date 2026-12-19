@@ -8,7 +8,7 @@ const R3 = (function () {
     try {
       if (typeof THREE === 'undefined') return;
       cvs = document.createElement('canvas'); cvs.width = 1280; cvs.height = 720;
-      cvs.style.cssText = 'position:fixed;left:0;top:0;pointer-events:none;display:block;width:100vw;height:100vh;object-fit:contain';
+      cvs.style.cssText = 'position:fixed;left:0;top:0;pointer-events:none;display:block;width:100vw;height:100vh;width:100dvw;height:100dvh;object-fit:contain';
       document.body.appendChild(cvs);
       renderer = new THREE.WebGLRenderer({ canvas: cvs, alpha: true, antialias: true });
       renderer.setPixelRatio(1); renderer.setSize(1280, 720, false); renderer.setClearColor(0, 0);
