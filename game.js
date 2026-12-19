@@ -46,12 +46,14 @@ function db() { try { return JSON.parse(localStorage.getItem(KEY)) || { students
 function saveDb(d) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} }
 function progress() { const d = db(); return (d.students[student] || { levels: {} }).levels; }
 function saveResult(i, stars, sc) {
+  if (fromConfig || !student) return;
   const d = db(); const st = d.students[student] = d.students[student] || { levels: {} };
   const prev = st.levels[i] || { stars: 0, best: 0 };
   st.levels[i] = { stars: Math.max(prev.stars, stars), best: Math.max(prev.best, sc) };
   d.last = student; saveDb(d);
 }
-function unlocked(i) { return i === 0 || (progress()[i - 1] || { stars: 0 }).stars >= 1; }
+let unlockAll = (function () { try { return localStorage.getItem('hungry_oboe_unlock') === '1'; } catch (e) { return false; } })(), fromConfig = false;
+function unlocked(i) { return unlockAll || i === 0 || (progress()[i - 1] || { stars: 0 }).stars >= 1; }
 const starsFor = m => m <= 1 ? 3 : m <= 4 ? 2 : 1;
 
 // ---------- Estado ----------
@@ -109,13 +111,15 @@ function updateRhythm(dt) {
     }
     if (n.failed && n.x < MONSTER_X + 40) { n.done = true; misses++; chomp = 0.35; }
   }
-  notes = notes.filter(n => !n.done);
+  notes = notes.filter(n => !n.done); checkLose();
   for (const f of flying) f.t += dt / 0.7;
   for (const f of flying.filter(f => f.t >= 1)) f.bin.count++;
   flying = flying.filter(f => f.t < 1);
-  if (bins.every(b => b.count >= L.perNote)) { state = 'win'; stopClock(); saveResult(levelIdx, starsFor(misses), score); }
+  if (state === 'play' && bins.every(b => b.count >= L.perNote)) { state = 'win'; stopClock(); saveResult(levelIdx, starsFor(misses), score); }
   for (const q of popups) q.t += dt; popups = popups.filter(q => q.t < 1);
 }
+
+function checkLose() { if (L.maxMisses && misses > L.maxMisses && state === 'play') { state = 'lose'; stopClock(); } }
 
 function update(dt) {
   t += dt; mouth = (Math.sin(t * 8) + 1) / 2; if (chomp > 0) chomp -= dt;
@@ -135,16 +139,17 @@ function update(dt) {
     if (n.hold >= L.hold) { n.done = true; addScore(n); flying.push({ bin: n.bin, x0: n.x, y0: noteY(n.bin.step), t: 0 }); }
     else if (n.x < MONSTER_X + 40) { n.done = true; misses++; chomp = 0.35; }
   }
-  notes = notes.filter(n => !n.done);
+  notes = notes.filter(n => !n.done); checkLose();
   for (const f of flying) f.t += dt / 0.7;
   for (const f of flying.filter(f => f.t >= 1)) f.bin.count++;
   flying = flying.filter(f => f.t < 1);
-  if (bins.every(b => b.count >= L.perNote)) { state = 'win'; stopClock(); saveResult(levelIdx, starsFor(misses), score); }
+  if (state === 'play' && bins.every(b => b.count >= L.perNote)) { state = 'win'; stopClock(); saveResult(levelIdx, starsFor(misses), score); }
   for (const q of popups) q.t += dt; popups = popups.filter(q => q.t < 1);
 }
 
 // ---------- Dibujo ----------
-function binX(i) { return W / 2 + (i - (bins.length - 1) / 2) * 220; }
+const binGap = () => Math.min(220, 1180 / bins.length);
+function binX(i) { return W / 2 + (i - (bins.length - 1) / 2) * binGap(); }
 const BIN_Y = 560;
 function drawStaff() {
   g.strokeStyle = '#e8e0ff'; g.lineWidth = 2;
@@ -191,6 +196,7 @@ function draw() {
   const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#2a1b5a'); gr.addColorStop(1, '#120d24');
   g.fillStyle = gr; g.fillRect(0, 0, W, H);
   g.textAlign = 'center';
+  if (state === 'config') { drawConfig(); drawVersion(); return; }
   if (state === 'menu') {
     g.fillStyle = '#fff'; g.font = 'bold 64px system-ui'; g.fillText('🎵 Hungry Oboe', W / 2, 70);
     g.font = '26px system-ui'; g.fillText(student ? 'Hola, ' + student + '. Elige un nivel' : 'Escribe tu nombre arriba para guardar tu progreso', W / 2, 185);
@@ -203,7 +209,8 @@ function draw() {
       g.font = '20px system-ui'; g.fillText(lv.name, r.x + r.w / 2, r.y + 72);
       if (res) { g.font = '24px system-ui'; g.fillText('⭐'.repeat(res.stars) + '☆'.repeat(3 - res.stars) + '  ' + res.best + ' pts', r.x + r.w / 2, r.y + 106); }
     });
-    g.fillStyle = '#3a2f66'; g.beginPath(); g.roundRect(MIXBTN.x, MIXBTN.y, MIXBTN.w, MIXBTN.h, 14); g.fill(); g.fillStyle = '#fff'; g.font = '24px system-ui'; g.textAlign = 'center'; g.fillText('🔊 Sonido en ritmos: ' + MIX_NAMES[mixMode], W / 2, MIXBTN.y + 34);
+    g.fillStyle = '#3a2f66'; g.beginPath(); g.roundRect(MIXBTN.x, MIXBTN.y, MIXBTN.w, MIXBTN.h, 14); g.fill(); g.fillStyle = '#fff'; g.font = '24px system-ui'; g.textAlign = 'center'; g.fillText('🔊 Sonido en ritmos: ' + MIX_NAMES[mixMode], MIXBTN.x + MIXBTN.w / 2, MIXBTN.y + 34);
+    g.fillStyle = '#3a2f66'; g.beginPath(); g.roundRect(CFGBTN.x, CFGBTN.y, CFGBTN.w, CFGBTN.h, 14); g.fill(); g.fillStyle = '#fff'; g.fillText('⚙ Configurar niveles', CFGBTN.x + CFGBTN.w / 2, CFGBTN.y + 34);
     g.font = '18px system-ui'; g.fillStyle = '#aaa'; g.textAlign = 'center';
     g.fillText('Teclas de prueba (sin oboe): 1, 2, 3… = notas del nivel de izquierda a derecha, Q = primera nota desafinada', W / 2, 695);
     drawVersion();
@@ -211,7 +218,7 @@ function draw() {
   }
   drawStaff(); drawMonster(); drawBins();
   g.fillStyle = '#fff'; g.font = '26px system-ui'; g.textAlign = 'left'; g.fillText('Nivel ' + (levelIdx + 1) + ' · ' + L.name, 24, 40);
-  g.textAlign = 'right'; g.fillText('Puntos: ' + score + ' · Fallos: ' + misses, W - 24, 40);
+  g.textAlign = 'right'; g.fillText('Puntos: ' + score + ' · Fallos: ' + misses + (L.maxMisses ? ' / ' + L.maxMisses : ''), W - 24, 40);
   g.fillStyle = '#ffffff22'; g.beginPath(); g.roundRect(W / 2 - 60, 12, 120, 40, 10); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '22px system-ui'; g.fillText('Menú', W / 2, 40);
   for (const n of notes) {
     const col = n.good ? '#69f0ae' : n.near ? '#ffca28' : n.failed ? '#ff8a80' : '#ffffff';
@@ -236,6 +243,12 @@ function draw() {
   const p = currentPitch(); // indicador de lo que oye el juego
   g.textAlign = 'center'; g.font = '28px system-ui'; g.fillStyle = '#ddd';
   g.fillText(p ? ['Do','Do#','Re','Re#','Mi','Fa','Fa#','Sol','Sol#','La','La#','Si'][p.midi % 12] + ' ' + (p.cents > 0 ? '+' : '') + Math.round(p.cents) + '¢' : micOn ? 'Escuchando…' : 'Micrófono apagado', W / 2, 700);
+  if (state === 'lose') {
+    g.fillStyle = 'rgba(0,0,0,.7)'; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; g.textAlign = 'center';
+    g.font = 'bold 64px system-ui'; g.fillText('¡Casi! Demasiados fallos', W / 2, 300);
+    g.font = '32px system-ui'; g.fillText('Fallos permitidos: ' + L.maxMisses + ' · Puntos: ' + score, W / 2, 380);
+    g.font = '28px system-ui'; g.fillStyle = '#ffca28'; g.fillText('Toca para volver al menú', W / 2, 460);
+  }
   if (state === 'win') {
     g.fillStyle = 'rgba(0,0,0,.65)'; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; g.textAlign = 'center';
     g.font = 'bold 72px system-ui'; g.fillText('¡Nivel completado!', W / 2, 300);
@@ -249,15 +262,25 @@ function draw() {
 function drawVersion() { g.font = '16px system-ui'; g.fillStyle = '#9a93b8'; g.textAlign = 'right'; g.fillText('v' + VERSION, W - 12, H - 10); }
 
 // ---------- Bucle y entrada táctil ----------
-function frame(ts) { const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts; update(dt); draw(); requestAnimationFrame(frame); }
+// Coloca los campos de texto HTML sobre el canvas respetando el escalado y las bandas negras
+function placeUI() {
+  const r = cv.getBoundingClientRect(), k = Math.min(r.width / W, r.height / H), ox = r.left + (r.width - W * k) / 2, oy = r.top + (r.height - H * k) / 2;
+  if (who.style.display !== 'none') { who.style.top = (oy + 84 * k) + 'px'; whoIn.style.fontSize = (22 * k) + 'px'; }
+  if (cfgName.style.display !== 'none') {
+    Object.assign(cfgName.style, { left: (ox + 340 * k) + 'px', top: (oy + 150 * k) + 'px', width: (470 * k) + 'px', height: (46 * k) + 'px', fontSize: (20 * k) + 'px' });
+  }
+}
+function frame(ts) { placeUI(); const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts; update(dt); draw(); requestAnimationFrame(frame); }
 function levelBtn(i) { const c = i % 4, r = Math.floor(i / 4), n = Math.min(4, LEVELS.length - r * 4); const x0 = (W - (n * 310 - 30)) / 2; return { x: x0 + c * 310, y: 215 + r * 165, w: 280, h: 140 }; }
-const MIXBTN = { x: W / 2 - 190, y: 600, w: 380, h: 52 };
+const MIXBTN = { x: W / 2 - 400, y: 600, w: 400, h: 52 }, CFGBTN = { x: W / 2 + 30, y: 600, w: 330, h: 52 };
+const hit = (b, p) => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h;
 const who = document.getElementById('who'), whoIn = document.getElementById('whoIn'), list = document.getElementById('students');
 function setStudent(n) { student = n.trim(); }
 function refreshList() { const d = db(); list.innerHTML = Object.keys(d.students).map(n => '<option value="' + n.replace(/"/g, '&quot;') + '">').join(''); }
 refreshList(); whoIn.value = db().last || ''; setStudent(whoIn.value);
 whoIn.addEventListener('input', () => setStudent(whoIn.value));
 who.style.display = 'block';
+function leaveLevel() { if (fromConfig) { fromConfig = false; stopClock(); openConfig(); } else toMenu(); }
 function toMenu() { stopClock(); state = 'menu'; who.style.display = 'block'; refreshList(); }
 function canvasPoint(e) {
   const r = cv.getBoundingClientRect(), k = Math.min(r.width / W, r.height / H);
@@ -268,11 +291,13 @@ cv.addEventListener('pointerdown', async e => {
   ensureAudio();
   if (!micOn && !micTried) { micTried = true; await startMic(); }
   if (state === 'menu') {
-    if (p.x >= MIXBTN.x && p.x <= MIXBTN.x + MIXBTN.w && p.y >= MIXBTN.y && p.y <= MIXBTN.y + MIXBTN.h) { cycleMix(); return; }
+    if (hit(MIXBTN, p)) { cycleMix(); previewMix(); return; }
+    if (hit(CFGBTN, p)) { openConfig(); return; }
     if (!student) { whoIn.focus(); return; }
     LEVELS.forEach((_, i) => { const r = levelBtn(i); if (unlocked(i) && p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) { who.style.display = 'none'; startLevel(i); } });
-  } else if (state === 'play') { if (p.x > W / 2 - 60 && p.x < W / 2 + 60 && p.y < 54) toMenu(); }
-  else if (state === 'win') toMenu();
+  } else if (state === 'play') { if (p.x > W / 2 - 60 && p.x < W / 2 + 60 && p.y < 54) leaveLevel(); }
+  else if (state === 'win' || state === 'lose') leaveLevel();
+  else if (state === 'config') configClick(p);
 });
 let micTried = false;
 requestAnimationFrame(frame);

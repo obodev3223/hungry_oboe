@@ -15,12 +15,18 @@
     style="font-size:22px;padding:8px 14px;border-radius:10px;border:2px solid #7c4dff;background:#1b1530;color:#fff;text-align:center">
   <datalist id="students"></datalist>
 </div>
+<input id="cfgName" maxlength="40" autocomplete="off" style="display:none;position:fixed;z-index:2;font-size:20px;padding:0 12px;border-radius:10px;border:2px solid #7c4dff;background:#1b1530;color:#fff;box-sizing:border-box">
+<div id="io" style="display:none;position:fixed;inset:10vh 10vw;z-index:3;background:#1b1530;border:2px solid #7c4dff;border-radius:14px;padding:14px;color:#fff;text-align:center">
+  <div style="margin-bottom:8px">Copia este texto para guardar tus niveles, o pega aquí niveles de otro dispositivo y pulsa «Cargar».</div>
+  <textarea id="ioText" style="width:100%;height:calc(100% - 100px);background:#0f0b1f;color:#cfc8ff;font-family:monospace;font-size:14px;border-radius:8px;box-sizing:border-box"></textarea>
+  <div style="margin-top:10px"><button id="ioLoad" style="font-size:18px;padding:8px 20px;margin:0 6px">Cargar</button><button id="ioClose" style="font-size:18px;padding:8px 20px;margin:0 6px">Cerrar</button></div>
+</div>
 <canvas id="c" width="1280" height="720"></canvas>
 <script>
 // Carga los scripts con un parámetro cambiante para que el navegador no use versiones antiguas en caché.
 (function () {
   var q = '?t=' + Date.now();
-  ['version.js','pitch.js','audio.js','levels.js','game.js'].forEach(function (f) { document.write('<script src="' + f + q + '"><\/script>'); });
+  ['version.js','pitch.js','audio.js','levels.js','config.js','game.js'].forEach(function (f) { document.write('<script src="' + f + q + '"><\/script>'); });
 })();
 </script>
 </body>

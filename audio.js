@@ -40,3 +40,11 @@ function startClock(bpm) {
 function stopClock() { if (clockTimer) clearInterval(clockTimer); clockTimer = null; }
 // Posición actual en pulsos (0 = primer pulso de la cuenta atrás)
 function beatNow() { return (actx.currentTime - clockT0) * clockBpm / 60; }
+
+// Prueba de sonido: se oye una muestra del modo elegido (útil para comprobar el volumen del dispositivo)
+function previewMix() {
+  ensureAudio(); if (mixMode === 'off') return;
+  const t = actx.currentTime + 0.05, spb = 0.5;
+  if (mixMode === 'metro') { for (let i = 0; i < 4; i++) click(t + i * spb, i === 0); }
+  else { bassNote(t, 98, 0.8); hat(t + 0.25); hat(t + 0.5); bassNote(t + 1, 130.8, 0.8); hat(t + 1.25); hat(t + 1.5); }
+}
