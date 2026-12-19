@@ -94,7 +94,7 @@ function addScore(n) {
   const speedF = Math.max(0, Math.min(1, 1 - (react - L.hold) / (zoneTime - L.hold))); // 1 = muy rápido
   const tuneF = Math.max(0, 1 - (n.centsSum / Math.max(1, n.centsN)) / L.tol);          // 1 = clavada
   const pts = Math.round(60 + 20 * speedF + 20 * tuneF);
-  score += pts; popups.push({ x: n.x, y: noteY(n.bin.step) - 40, pts, t: 0 });
+  score += pts; popups.push({ x: n.x, y: noteY(n.bin.step) - 40, pts, t: 0 }); FX.burst(n.x, noteY(n.bin.step));
   onHit({ midi: n.bin.midi, cents: n.centsSum / Math.max(1, n.centsN), fast: react <= L.hold + 0.35 });
 }
 
@@ -121,18 +121,18 @@ function updateRhythm(dt) {
       n.resolved = true; n.cover = n.onTune / (n.d * spb);
       if (n.cover >= (L.cover || 0.65)) {
         const tuneF = Math.max(0, 1 - (n.centsSum / Math.max(1, n.centsN)) / L.tol), pts = Math.round(50 + 30 * Math.min(1, n.cover) + 20 * tuneF);
-        score += pts; popups.push({ x: LINE_X, y: noteY(n.bin.step) - 40, pts, t: 0 });
+        score += pts; popups.push({ x: LINE_X, y: noteY(n.bin.step) - 40, pts, t: 0 }); FX.burst(LINE_X, noteY(n.bin.step));
         onHit({ midi: n.bin.midi, cents: n.centsSum / Math.max(1, n.centsN), precise: n.firstLag !== undefined && n.firstLag <= 0.18, whole: n.d >= 2 && n.cover >= 0.95, rhythm: true });
         n.done = true; bump(); flying.push({ bin: n.bin, x0: LINE_X, y0: noteY(n.bin.step), t: 0 });
       } else n.failed = true;
     }
-    if (n.failed && n.x < MONSTER_X + 40) { n.done = true; misses++; onMiss(); chomp = 0.35; }
+    if (n.failed && n.x < MONSTER_X + 40) { n.done = true; misses++; onMiss(); chomp = 0.35; FX.burst(MONSTER_X + 60, STAFF_BOTTOM - 2 * LINE_GAP, 10, '#ff8a65'); }
   }
   notes = notes.filter(n => !n.done); checkLose();
   for (const f of flying) f.t += dt / 0.7;
-  for (const f of flying.filter(f => f.t >= 1)) f.bin.count++;
+  for (const f of flying.filter(f => f.t >= 1)) { f.bin.count++; FX.burst(binX(bins.indexOf(f.bin)), BIN_Y - 40, 14); }
   flying = flying.filter(f => f.t < 1);
-  if (state === 'play' && bins.every(b => b.count >= L.perNote)) { state = 'win'; stopClock(); saveResult(levelIdx, starsFor(misses), score); onLevelEnd(); }
+  if (state === 'play' && bins.every(b => b.count >= L.perNote)) { state = 'win'; FX.confetti(W); stopClock(); saveResult(levelIdx, starsFor(misses), score); onLevelEnd(); }
   for (const q of popups) q.t += dt; popups = popups.filter(q => q.t < 1);
 }
 
@@ -140,7 +140,7 @@ function checkLose() { if (L.maxMisses && misses > L.maxMisses && state === 'pla
 
 function update(dt) {
   if (state === 'play') trackTime(dt);
-  t += dt; mouth = (Math.sin(t * 8) + 1) / 2; if (chomp > 0) chomp -= dt;
+  FX.update(dt); t += dt; mouth = (Math.sin(t * 8) + 1) / 2; if (chomp > 0) chomp -= dt;
   if (state !== 'play') return;
   if (L.rhythm) { updateRhythm(dt); return; }
   spawnT -= dt; if (spawnT <= 0) { spawn(); spawnT = L.spawn / accelMul; }
@@ -155,13 +155,13 @@ function update(dt) {
     if (n.good) { n.centsSum += Math.abs(p.cents); n.centsN++; }
     if (n.good) n.hold += dt; else if (inZone) n.hold = Math.max(0, n.hold - dt * 0.5);
     if (n.hold >= L.hold) { n.done = true; addScore(n); bump(); flying.push({ bin: n.bin, x0: n.x, y0: noteY(n.bin.step), t: 0 }); }
-    else if (n.x < MONSTER_X + 40) { n.done = true; misses++; onMiss(); chomp = 0.35; }
+    else if (n.x < MONSTER_X + 40) { n.done = true; misses++; onMiss(); chomp = 0.35; FX.burst(MONSTER_X + 60, STAFF_BOTTOM - 2 * LINE_GAP, 10, '#ff8a65'); }
   }
   notes = notes.filter(n => !n.done); checkLose();
   for (const f of flying) f.t += dt / 0.7;
-  for (const f of flying.filter(f => f.t >= 1)) f.bin.count++;
+  for (const f of flying.filter(f => f.t >= 1)) { f.bin.count++; FX.burst(binX(bins.indexOf(f.bin)), BIN_Y - 40, 14); }
   flying = flying.filter(f => f.t < 1);
-  if (state === 'play' && bins.every(b => b.count >= L.perNote)) { state = 'win'; stopClock(); saveResult(levelIdx, starsFor(misses), score); onLevelEnd(); }
+  if (state === 'play' && bins.every(b => b.count >= L.perNote)) { state = 'win'; FX.confetti(W); stopClock(); saveResult(levelIdx, starsFor(misses), score); onLevelEnd(); }
   for (const q of popups) q.t += dt; popups = popups.filter(q => q.t < 1);
 }
 
@@ -191,10 +191,10 @@ function drawNote(x, y, color, step, hollow, acc) {
     for (let s = 0; s >= step; s -= 2) { const ly = noteY(s); g.beginPath(); g.moveTo(x - 20, ly); g.lineTo(x + 20, ly); g.stroke(); }
     for (let s = 12; s <= step; s += 2) { const ly = noteY(s); g.beginPath(); g.moveTo(x - 20, ly); g.lineTo(x + 20, ly); g.stroke(); }
   }
-  g.fillStyle = color; g.strokeStyle = color; g.lineWidth = 3;
+  g.fillStyle = color; g.strokeStyle = color; g.lineWidth = 3; g.shadowColor = color; g.shadowBlur = 14;
   if (acc) { g.font = 'bold 34px system-ui'; g.textAlign = 'center'; g.fillText(acc === '#' ? '♯' : '♭', x - 30, y + 11); }
   g.beginPath(); g.ellipse(x, y, 14, 10, -0.35, 0, 7); if (hollow) { g.lineWidth = 4; g.stroke(); g.fillStyle = '#1b1238'; g.beginPath(); g.ellipse(x, y, 8, 5, -0.35, 0, 7); g.fill(); } else g.fill();
-  g.lineWidth = 3; g.beginPath(); const up = step !== undefined && step < 6; // plica
+  g.shadowBlur = 0; g.lineWidth = 3; g.beginPath(); const up = step !== undefined && step < 6; // plica
   if (up) { g.moveTo(x + 12, y - 2); g.lineTo(x + 12, y - 70); } else { g.moveTo(x - 12, y + 2); g.lineTo(x - 12, y + 70); } g.stroke();
 }
 function drawMonster() {
@@ -284,7 +284,7 @@ function draw() {
   for (const f of flying) { // salto parabólico al contenedor
     const i = bins.indexOf(f.bin), tx = binX(i), ty = BIN_Y - 40, k = f.t;
     const x = f.x0 + (tx - f.x0) * k, y = f.y0 + (ty - f.y0) * k - Math.sin(Math.PI * k) * 120;
-    g.fillStyle = '#69f0ae'; g.beginPath(); g.ellipse(x, y, 14, 10, -0.35, 0, 7); g.fill();
+    FX.trail(x, y, '#69f0ae'); g.shadowColor = '#69f0ae'; g.shadowBlur = 18; g.fillStyle = '#69f0ae'; g.beginPath(); g.ellipse(x, y, 14, 10, -0.35, 0, 7); g.fill(); g.shadowBlur = 0;
   }
   if (L.rhythm && nowBeat >= 0 && nowBeat < 4) { g.fillStyle = '#ffca28'; g.font = 'bold 120px system-ui'; g.textAlign = 'center'; g.fillText(String(Math.floor(nowBeat) + 1), W / 2, 200); }
   for (const q of popups) { g.globalAlpha = 1 - q.t; g.fillStyle = '#69f0ae'; g.font = 'bold 30px system-ui'; g.textAlign = 'center'; g.fillText('+' + q.pts, q.x, q.y - 40 * q.t); g.globalAlpha = 1; }
@@ -304,6 +304,7 @@ function draw() {
     g.font = '30px system-ui'; g.fillText('Puntos: ' + score + ' · Fallos: ' + misses, W / 2, 470);
     g.font = '26px system-ui'; g.fillText('Toca para volver al menú', W / 2, 530);
   }
+  FX.draw(g);
   drawVersion();
 }
 
