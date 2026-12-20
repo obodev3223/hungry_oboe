@@ -249,11 +249,12 @@ function draw() {
   g.textAlign = 'center';
   if (state === 'config') { drawConfig(); drawVersion(); return; }
   if (state === 'ach') { drawAch(); drawVersion(); return; }
+  if (state === 'create') { drawCreate(); drawVersion(); return; }
   if (state === 'profile') { if (!student) { toMenu(); return; } drawProfile(); drawVersion(); return; }
   if (state === 'viz') { Viz.full(20); g.fillStyle = '#3a2f66'; g.beginPath(); g.roundRect(VIZBACK.x, VIZBACK.y, VIZBACK.w, VIZBACK.h, 12); g.fill(); g.fillStyle = '#fff'; g.font = '22px system-ui'; g.textAlign = 'center'; g.fillText('← Volver', VIZBACK.x + VIZBACK.w / 2, VIZBACK.y + 31); drawVersion(); return; }
   if (state === 'menu') {
     g.fillStyle = '#fff'; g.font = 'bold 64px system-ui'; g.fillText('🎵 Hungry Oboe', W / 2, 70);
-    g.font = '26px system-ui'; g.fillText(student ? 'Hola, ' + avatarOf(student).e + ' ' + student + (S && loadedFor === student ? ' · ' + titleFor(achCount())[2] + ' ' + titleFor(achCount())[1] + ' · 🏆 ' + achCount() + '/' + ACH.length : '') + '. Elige un nivel' : 'Escribe tu nombre arriba para guardar tu progreso', W / 2, 185);
+    g.font = '26px system-ui'; g.fillText(student ? 'Hola, ' + avatarOf(student).e + ' ' + student + (S && loadedFor === student ? ' · ' + titleFor(achCount())[2] + ' ' + titleFor(achCount())[1] + ' · 🏆 ' + achCount() + '/' + ACH.length : '') + '. Elige un nivel' : 'Crea tu perfil para empezar', W / 2, 185);
     const pr = progress();
     LEVELS.forEach((lv, i) => {
       const r = levelBtn(i), ok = unlocked(i), res = pr[i];
@@ -342,6 +343,9 @@ function drawVersion() { g.font = '16px system-ui'; g.fillStyle = '#9a93b8'; g.t
 function placeUI() {
   const r = cv.getBoundingClientRect(), k = Math.min(r.width / W, r.height / H), ox = r.left + (r.width - W * k) / 2, oy = r.top + (r.height - H * k) / 2;
   if (who.style.display !== 'none') { who.style.top = (oy + 84 * k) + 'px'; whoIn.style.fontSize = (22 * k) + 'px'; }
+  if (newName.style.display !== 'none') {
+    Object.assign(newName.style, { left: (ox + 440 * k) + 'px', top: (oy + 112 * k) + 'px', width: (400 * k) + 'px', height: (54 * k) + 'px', fontSize: (26 * k) + 'px' });
+  }
   if (cfgName.style.display !== 'none') {
     Object.assign(cfgName.style, { left: (ox + 160 * k) + 'px', top: (oy + 136 * k) + 'px', width: (500 * k) + 'px', height: (46 * k) + 'px', fontSize: (20 * k) + 'px' });
   }
@@ -355,17 +359,21 @@ function setStudent(n) { student = n.trim(); if (student) loadStudent(); else { 
 function refreshList() { const d = db(); list.innerHTML = Object.keys(d.students).map(n => '<option value="' + n.replace(/"/g, '&quot;') + '">').join(''); }
 refreshList(); whoIn.value = db().last || ''; setStudent(whoIn.value);
 whoIn.addEventListener('input', () => setStudent(whoIn.value));
-who.style.display = 'block';
+who.style.display = 'none';   // el nombre ahora se escribe al crear el perfil
 function leaveLevel() { if (fromConfig) { fromConfig = false; stopClock(); openConfig(); } else toMenu(); }
 let devArm = { k: null, t: 0 };
 function devAction(k) {   // solo para pruebas: pide confirmar con un segundo toque
-  if (!student) { whoIn.focus(); return; }
+  if (!student) { openCreate(); return; }
   if (!(devArm.k === k && performance.now() - devArm.t < 3000)) { devArm = { k, t: performance.now() }; return; }
   devArm = { k: null, t: 0 };
-  if (k === 'perfil') deleteProfile(student);
+  if (k === 'perfil') { deleteProfile(student); toMenu(); }
   else { ensureStudent(); A = {}; S = newStats(); sessionSecs = 0; toasts = []; saveStudent(); }
 }
-function toMenu() { stopClock(); state = 'menu'; who.style.display = 'block'; refreshList(); }
+function toMenu() {
+  stopClock(); who.style.display = 'none'; refreshList();
+  if (!student) { const n = recentStudent(); if (n) switchStudent(n); else { openCreate(); return; } }
+  state = 'menu';
+}
 function canvasPoint(e) {
   const r = cv.getBoundingClientRect(), k = Math.min(r.width / W, r.height / H);
   return { x: (e.clientX - r.left - (r.width - W * k) / 2) / k, y: (e.clientY - r.top - (r.height - H * k) / 2) / k };
@@ -379,10 +387,10 @@ cv.addEventListener('pointerdown', async e => {
     if (hit(VIEWBTN, p)) { R3.toggle(); return; }
     if (hit(VIZBTN, p)) { who.style.display = 'none'; state = 'viz'; return; }
     for (const [b, k] of [[DEV1, 'perfil'], [DEV2, 'logros']]) if (hit(b, p)) { devAction(k); return; }
-    if (hit(PROFBTN, p)) { if (!student) { whoIn.focus(); return; } ensureStudent(); who.style.display = 'none'; state = 'profile'; return; }
+    if (hit(PROFBTN, p)) { if (!student) { openCreate(); return; } ensureStudent(); who.style.display = 'none'; state = 'profile'; return; }
     if (hit(CFGBTN, p)) { openConfig(); return; }
-    if (hit(ACHBTN, p)) { if (!student) { whoIn.focus(); return; } ensureStudent(); who.style.display = 'none'; state = 'ach'; return; }
-    if (!student) { whoIn.focus(); return; }
+    if (hit(ACHBTN, p)) { if (!student) { openCreate(); return; } ensureStudent(); who.style.display = 'none'; state = 'ach'; return; }
+    if (!student) { openCreate(); return; }
     LEVELS.forEach((_, i) => { const r = levelBtn(i); if (unlocked(i) && p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) { who.style.display = 'none'; startLevel(i); } });
   } else if (state === 'play') { if (p.x > W / 2 - 60 && p.x < W / 2 + 60 && p.y < 54) leaveLevel(); }
   else if (state === 'win' || state === 'lose') leaveLevel();
@@ -390,6 +398,8 @@ cv.addEventListener('pointerdown', async e => {
   else if (state === 'config') configClick(p);
   else if (state === 'ach') { if (hit(achBack, p)) { if (profileFrom) { profileFrom = false; state = 'profile'; } else toMenu(); } }
   else if (state === 'profile') profileClick(p);
+  else if (state === 'create') createClick(p);
 });
 let micTried = false;
+if (!student) { const n = recentStudent(); if (n) switchStudent(n); else openCreate(); }
 requestAnimationFrame(frame);
