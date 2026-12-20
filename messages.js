@@ -81,6 +81,10 @@ const Msg = (function () {
       else if (i.cents < 12) say('¡Muy bien afinada!', '#43a047', 2, 1.8, 'happy');
       else if (hits % 6 === 0) say(MOTIV[Math.floor(Math.random() * MOTIV.length)], '#039be5', 1, 1.8, 'happy');
     },
+    early(n) {   // n = aviso número n por tocar antes de tiempo; 0 = pierde una vida
+      if (n === 0) say('⏳ ¡Demasiado pronto! Pierdes una vida', '#e53935', 4, 2.4, 'surprised');
+      else say(n === 1 ? '✋ ¡Espera, todavía no es tu nota!' : '✋ ¡Espera! Otra vez y pierdes una vida', '#fb8c00', 3, 2.2, 'oops');
+    },
     onMiss() {
       const was = streak; streak = 0;
       const lives = L && L.lives ? L.lives - misses : 99;

@@ -17,7 +17,7 @@ function parse(n) {
 const STAFF_X0 = 150, STAFF_X1 = W - 60, LINE_GAP = 26, STAFF_BOTTOM = 330; // línea inferior = Mi4 (step 2)
 const CLEF_SIZE = 150, CLEF_DY = 10;   // clave de Sol: su espiral debe quedar centrada en la 2.ª línea
 const noteY = step => STAFF_BOTTOM - (step - 2) * LINE_GAP / 2;
-const MONSTER_X = 110, ZONE_X0 = 190, ZONE_X1 = 330;
+const MONSTER_X = 110, ZONE_X0 = 280, ZONE_X1 = 420;   // zona de acierto: a la derecha de la clave de Sol
 const LINE_X = 330, PPB = 150;   // modo ritmo: línea de toque y píxeles por pulso
 
 // ---------- Entrada de altura: micrófono o teclado (pruebas) ----------
@@ -68,12 +68,13 @@ function startLevel(i) {
   levelIdx = i; L = LEVELS[i];
   const parsed = L.notes.map(parse);
   bins = parsed.map(n => ({ ...n, count: 0 }));
-  notes = []; flying = []; scared = []; misses = 0; score = 0; popups = []; spawnT = 1; state = 'play';
+  notes = []; flying = []; scared = []; earlyT = 0; earlyCount = 0; lastHitT = -9; misses = 0; score = 0; popups = []; spawnT = 1; state = 'play';
   nowBeat = -1; nextOnset = 4; beatFb = 0; accelMul = 1; Msg.reset();
   if (L.rhythm) { if (actx) startClock(L.bpm); else beatFb = -0.3 * L.bpm / 60; }
   else if (mixMode === 'base') startClock(84, true);   // en niveles de lectura la base suena de fondo (no afecta al juego)
 }
-let accelMul = 1, scared = [];
+let accelMul = 1, scared = [], earlyT = 0, earlyCount = 0, lastHitT = -9;
+const EARLY_MAX = 3;   // avisos seguidos por tocar antes de tiempo antes de perder una vida
 const ACCEL_STEP = 0.04, ACCEL_MAX = 1.6;   // +4 % por acierto, hasta ×1,6
 const bpmNow = () => L.bpm * accelMul;
 function bump() {
@@ -92,6 +93,7 @@ function spawn() {
 }
 
 function addScore(n) {
+  lastHitT = t; earlyCount = 0;
   const zoneTime = (ZONE_X1 - ZONE_X0) / (L.speed * accelMul), react = t - n.tIn;
   const speedF = Math.max(0, Math.min(1, 1 - (react - L.hold) / (zoneTime - L.hold))); // 1 = muy rápido
   const tuneF = Math.max(0, 1 - (n.centsSum / Math.max(1, n.centsN)) / L.tol);          // 1 = clavada
@@ -163,6 +165,14 @@ function update(dt) {
     if (n.good) n.hold += dt; else if (inZone) n.hold = Math.max(0, n.hold - dt * 0.5);
     if (n.hold >= L.hold) { n.done = true; addScore(n); bump(); flying.push({ bin: n.bin, x0: n.x, y0: DUCK_Y, t: 0 }); }
     else if (n.x < MONSTER_X + 40) { n.done = true; misses++; onMiss(); chomp = 0.35; scared.push({ x: MONSTER_X + 40, t: 0 }); FX.burst(MONSTER_X + 60, DUCK_Y, 10, '#ffe082'); }
+  }
+  // Tocar antes de tiempo: suena la nota que viene, pero aún no está en la zona
+  const incoming = notes.some(n => n.x > ZONE_X1 && n.x < ZONE_X1 + 420 && p && p.midi === n.bin.midi), inZ = notes.some(n => n.inZone);
+  if (incoming && !inZ && t - lastHitT > 1.2) earlyT += dt; else earlyT = Math.max(Math.min(0, earlyT), earlyT - dt * 2);
+  if (earlyT >= 0.4) {
+    earlyCount++;
+    if (earlyCount >= EARLY_MAX) { earlyCount = 0; earlyT = -2.5; misses++; onMiss(); chomp = 0.35; Msg.early(0); }
+    else { earlyT = -1.0; Msg.early(earlyCount); }
   }
   notes = notes.filter(n => !n.done); checkLose();
   for (const f of flying) f.t += dt / 0.7;
