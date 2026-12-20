@@ -1,7 +1,7 @@
 // Hungry Oboe · núcleo del juego (paso 2)
 const cv = document.getElementById('c'), g = cv.getContext('2d');
 const W = cv.width, H = cv.height;
-const A4 = 442;
+let A4 = (function () { try { return Math.max(430, Math.min(450, +localStorage.getItem('hungry_oboe_a4') || 442)); } catch (e) { return 442; } })();   // La de referencia (Hz), se cambia en Opciones
 
 // ---------- Notas ----------
 const STEP = { C: 0, D: 1, E: 2, F: 3, G: 4, A: 5, B: 6 };
@@ -260,35 +260,8 @@ function draw() {
   if (state === 'create') { drawCreate(); drawVersion(); return; }
   if (state === 'profile') { if (!student) { toMenu(); return; } drawProfile(); drawVersion(); return; }
   if (state === 'viz') { Viz.full(20); g.fillStyle = '#3a2f66'; g.beginPath(); g.roundRect(VIZBACK.x, VIZBACK.y, VIZBACK.w, VIZBACK.h, 12); g.fill(); g.fillStyle = '#fff'; g.font = '22px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('← Volver', VIZBACK.x + VIZBACK.w / 2, VIZBACK.y + 31); drawVersion(); return; }
-  if (state === 'menu') {
-    g.fillStyle = '#fff'; g.font = 'bold 64px Nunito, system-ui, sans-serif'; g.fillText('🎵 Hungry Oboe', W / 2, 70);
-    g.font = '26px Nunito, system-ui, sans-serif'; g.fillText(student ? 'Hola, ' + avatarOf(student).e + ' ' + student + (S && loadedFor === student ? ' · ' + titleFor(achCount())[2] + ' ' + titleFor(achCount())[1] + ' · 🏆 ' + achCount() + '/' + ACH.length : '') + '. Elige un nivel' : 'Crea tu perfil para empezar', W / 2, 185);
-    const pr = progress();
-    LEVELS.forEach((lv, i) => {
-      const r = levelBtn(i), ok = unlocked(i), res = pr[i];
-      g.fillStyle = ok ? '#7c4dff' : '#3a3358'; g.beginPath(); g.roundRect(r.x, r.y, r.w, r.h, 18); g.fill();
-      g.fillStyle = ok ? '#fff' : '#8d86a8'; g.textAlign = 'center';
-      g.font = 'bold 30px Nunito, system-ui, sans-serif'; g.fillText((ok ? '' : '🔒 ') + 'Nivel ' + (i + 1), r.x + r.w / 2, r.y + 42);
-      g.font = '20px Nunito, system-ui, sans-serif'; g.fillText(lv.name, r.x + r.w / 2, r.y + 72);
-      if (res) { g.font = '24px Nunito, system-ui, sans-serif'; g.fillText('⭐'.repeat(res.stars) + '☆'.repeat(3 - res.stars) + '  ' + res.best + ' pts', r.x + r.w / 2, r.y + 106); }
-    });
-    g.fillStyle = '#3a2f66'; g.beginPath(); g.roundRect(MIXBTN.x, MIXBTN.y, MIXBTN.w, MIXBTN.h, 14); g.fill(); g.fillStyle = '#fff'; g.font = '24px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('🔊 Sonido: ' + MIX_NAMES[mixMode], MIXBTN.x + MIXBTN.w / 2, MIXBTN.y + 34);
-    g.fillStyle = '#3a2f66'; g.beginPath(); g.roundRect(ACHBTN.x, ACHBTN.y, ACHBTN.w, ACHBTN.h, 14); g.fill(); g.fillStyle = '#fff'; g.fillText('🏆 Logros', ACHBTN.x + ACHBTN.w / 2, ACHBTN.y + 34);
-    g.fillStyle = '#3a2f66'; g.beginPath(); g.roundRect(CFGBTN.x, CFGBTN.y, CFGBTN.w, CFGBTN.h, 14); g.fill(); g.fillStyle = '#fff'; g.fillText('⚙ Configurar niveles', CFGBTN.x + CFGBTN.w / 2, CFGBTN.y + 34);
-    // Botones de desarrollo (discretos): borrar el perfil actual / borrar logros y estadísticas. Se confirman con un segundo toque.
-    [[DEV1, 'perfil', '🛠 Borrar perfil'], [DEV2, 'logros', '🛠 Borrar logros']].forEach(([b, k, txt]) => {
-      const arm = devArm.k === k && performance.now() - devArm.t < 3000;
-      g.globalAlpha = 0.75; g.fillStyle = arm ? '#c62828' : '#2a2455'; g.beginPath(); g.roundRect(b.x, b.y, b.w, b.h, 8); g.fill();
-      g.fillStyle = '#fff'; g.font = '14px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(arm ? '¿Seguro? Otra vez' : txt, b.x + b.w / 2, b.y + 20); g.globalAlpha = 1;
-    });
-    g.fillStyle = '#3a2f66'; g.beginPath(); g.roundRect(PROFBTN.x, PROFBTN.y, PROFBTN.w, PROFBTN.h, 12); g.fill(); g.fillStyle = '#fff'; g.font = '22px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('👤 Perfil', PROFBTN.x + PROFBTN.w / 2, PROFBTN.y + 28);
-    g.fillStyle = '#3a2f66'; g.beginPath(); g.roundRect(VIEWBTN.x, VIEWBTN.y, VIEWBTN.w, VIEWBTN.h, 12); g.fill(); g.fillStyle = '#fff'; g.font = '22px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('🧊 Vista 3D: ' + (view3d ? (R3.failed() ? 'no disponible' : 'sí') : 'no'), VIEWBTN.x + VIEWBTN.w / 2, VIEWBTN.y + 28);
-    g.fillStyle = '#3a2f66'; g.beginPath(); g.roundRect(VIZBTN.x, VIZBTN.y, VIZBTN.w, VIZBTN.h, 12); g.fill(); g.fillStyle = '#fff'; g.font = '22px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('🎙 Visor de sonido', VIZBTN.x + VIZBTN.w / 2, VIZBTN.y + 28);
-    g.font = '16px Nunito, system-ui, sans-serif'; g.fillStyle = '#aaa'; g.textAlign = 'center';
-    g.fillText('Teclas de prueba (sin oboe): 1, 2, 3… = notas del nivel de izquierda a derecha, Q = primera nota desafinada', W / 2, 716);
-    drawVersion();
-    return;
-  }
+  if (state === 'menu') { Menu.draw(frameDt); drawVersion(); return; }
+  if (state === 'options') { Menu.opt(); drawVersion(); return; }
   drawStaff(); drawDucks(); drawBins();
   g.fillStyle = '#fff'; g.font = '26px Nunito, system-ui, sans-serif'; g.textAlign = 'left'; g.fillText('Nivel ' + (levelIdx + 1) + ' · ' + L.name, 24, 40);
   g.textAlign = 'right'; g.fillText('Puntos: ' + score, W - 24, 40);
@@ -378,7 +351,10 @@ function placeUI() {
   }
 }
 let frameDt = 0.016;
-function frame(ts) { placeUI(); const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts; frameDt = dt; update(dt); draw(); drawToasts(dt); R3.render(t); requestAnimationFrame(frame); }
+let prevState = '', transT = 0;
+function frame(ts) { placeUI(); const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts; frameDt = dt; update(dt); draw(); drawToasts(dt);
+  if (state !== prevState) { prevState = state; transT = 0.28; }
+  if (transT > 0) { g.fillStyle = 'rgba(14,110,140,' + (transT / 0.28 * 0.75) + ')'; g.fillRect(0, 0, W, H); transT -= dt; } R3.render(t); requestAnimationFrame(frame); }
 function levelBtn(i) { const c = i % 4, r = Math.floor(i / 4), n = Math.min(4, LEVELS.length - r * 4); const x0 = (W - (n * 310 - 30)) / 2; return { x: x0 + c * 310, y: 215 + r * 165, w: 280, h: 140 }; }
 const MIXBTN = { x: 140, y: 600, w: 380, h: 52 }, ACHBTN = { x: 540, y: 600, w: 250, h: 52 }, CFGBTN = { x: 810, y: 600, w: 330, h: 52 }, DEV1 = { x: 1000, y: 12, w: 126, h: 30 }, DEV2 = { x: 1134, y: 12, w: 126, h: 30 }, PROFBTN = { x: 270, y: 664, w: 250, h: 40 }, VIEWBTN = { x: 540, y: 664, w: 250, h: 40 }, VIZBTN = { x: 810, y: 664, w: 250, h: 40 }, VIZBACK = { x: 20, y: 18, w: 150, h: 46 };
 const hit = (b, p) => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h;
@@ -400,7 +376,7 @@ function devAction(k) {   // solo para pruebas: pide confirmar con un segundo to
 function toMenu() {
   stopClock(); who.style.display = 'none'; refreshList();
   if (!student) { const n = recentStudent(); if (n) switchStudent(n); else { openCreate(); return; } }
-  state = 'menu';
+  state = 'menu'; Menu.focus();
 }
 function canvasPoint(e) {
   const r = cv.getBoundingClientRect(), k = Math.min(r.width / W, r.height / H);
@@ -408,19 +384,10 @@ function canvasPoint(e) {
 }
 cv.addEventListener('pointerdown', async e => {
   const p = canvasPoint(e);
+  if (state === 'menu' || state === 'options') Menu.down(p);
   ensureAudio();
   if (!micOn && !micTried) { micTried = true; await startMic(); }
-  if (state === 'menu') {
-    if (hit(MIXBTN, p)) { cycleMix(); previewMix(); return; }
-    if (hit(VIEWBTN, p)) { R3.toggle(); return; }
-    if (hit(VIZBTN, p)) { who.style.display = 'none'; state = 'viz'; return; }
-    for (const [b, k] of [[DEV1, 'perfil'], [DEV2, 'logros']]) if (hit(b, p)) { devAction(k); return; }
-    if (hit(PROFBTN, p)) { if (!student) { openCreate(); return; } ensureStudent(); who.style.display = 'none'; state = 'profile'; return; }
-    if (hit(CFGBTN, p)) { openConfig(); return; }
-    if (hit(ACHBTN, p)) { if (!student) { openCreate(); return; } ensureStudent(); who.style.display = 'none'; state = 'ach'; return; }
-    if (!student) { openCreate(); return; }
-    LEVELS.forEach((_, i) => { const r = levelBtn(i); if (unlocked(i) && p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) { who.style.display = 'none'; startLevel(i); } });
-  } else if (state === 'play') { if (p.x > W / 2 - 60 && p.x < W / 2 + 60 && p.y < 54) leaveLevel(); }
+  if (state === 'menu' || state === 'options') { /* gestionado por Menu (down/up) */  } else if (state === 'play') { if (p.x > W / 2 - 60 && p.x < W / 2 + 60 && p.y < 54) leaveLevel(); }
   else if (state === 'win' || state === 'lose') endClick(p);
   else if (state === 'viz') { if (hit(VIZBACK, p)) toMenu(); }
   else if (state === 'config') configClick(p);
@@ -428,6 +395,10 @@ cv.addEventListener('pointerdown', async e => {
   else if (state === 'profile') profileClick(p);
   else if (state === 'create') createClick(p);
 });
+cv.addEventListener('pointermove', e => Menu.move(canvasPoint(e)));
+cv.addEventListener('pointerup', e => Menu.up(canvasPoint(e)));
+cv.addEventListener('pointercancel', () => Menu.up({ x: -999, y: -999 }));
+addEventListener('keydown', e => Menu.key(e));
 let micTried = false;
 if (!student) { const n = recentStudent(); if (n) switchStudent(n); else openCreate(); }
 requestAnimationFrame(frame);
