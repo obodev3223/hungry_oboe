@@ -83,6 +83,7 @@ const Msg = (function () {
     reset() { streak = 0; hits = 0; cur = null; mood = 'idle'; lastNote = null; say('¡Vamos allá!', '#43a047', 1, 1.8, 'cheer'); },
     onHit(i) {
       streak++; hits++;
+      if (COMBO[streak] || (streak > 50 && streak % 10 === 0)) SFX.combo(); else if (i.cents < 5) SFX.perfect(); else SFX.hit();
       if (COMBO[streak]) { say(COMBO[streak][0], COMBO[streak][1], 4, 2.2, 'cheer'); return; }
       if (streak > 50 && streak % 10 === 0) { say('🏆 ¡' + streak + ' seguidas!', '#ff8f00', 4, 2.2, 'cheer'); return; }
       if (i.cents < 5) say('🎯 ¡Afinación perfecta!', '#f9a825', 3, 2, 'cheer');
@@ -93,10 +94,12 @@ const Msg = (function () {
       else if (hits % 6 === 0) say(MOTIV[Math.floor(Math.random() * MOTIV.length)], '#039be5', 1, 1.8, 'happy');
     },
     early(n) {   // n = aviso número n por tocar antes de tiempo; 0 = pierde una vida
+      SFX.warn();
       if (n === 0) say('⏳ ¡Demasiado pronto! Pierdes una vida', '#e53935', 4, 2.4, 'surprised');
       else say(n === 1 ? '✋ ¡Espera, todavía no es tu nota!' : '✋ ¡Espera! Otra vez y pierdes una vida', '#fb8c00', 3, 2.2, 'oops');
     },
     onMiss() {
+      SFX.quack();
       const was = streak; streak = 0;
       const lives = L && L.lives ? L.lives - misses : 99;
       if (lives === 1) say('💔 ¡Última vida!', '#e53935', 4, 2.4, 'surprised');

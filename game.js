@@ -128,20 +128,20 @@ function updateRhythm(dt) {
         const tuneF = Math.max(0, 1 - (n.centsSum / Math.max(1, n.centsN)) / L.tol), pts = Math.round(50 + 30 * Math.min(1, n.cover) + 20 * tuneF);
         score += pts; popups.push({ x: LINE_X, y: noteY(n.bin.step) - 40, pts, t: 0 }); FX.burst(LINE_X, noteY(n.bin.step));
         onHit({ midi: n.bin.midi, cents: n.centsSum / Math.max(1, n.centsN), precise: n.firstLag !== undefined && n.firstLag <= 0.18, whole: n.d >= 2 && n.cover >= 0.95, rhythm: true });
-        n.done = true; bump(); flying.push({ bin: n.bin, x0: LINE_X, y0: DUCK_Y, t: 0 });
+        n.done = true; bump(); SFX.fly(); flying.push({ bin: n.bin, x0: LINE_X, y0: DUCK_Y, t: 0 });
       } else n.failed = true;
     }
     if (n.failed && n.x < MONSTER_X + 40) { n.done = true; misses++; onMiss(); chomp = 0.35; scared.push({ x: MONSTER_X + 40, t: 0 }); FX.burst(MONSTER_X + 60, DUCK_Y, 10, '#ffe082'); }
   }
   notes = notes.filter(n => !n.done); checkLose();
   for (const f of flying) f.t += dt / 0.7;
-  for (const f of flying.filter(f => f.t >= 1)) { f.bin.count++; f.bin.landT = t; FX.burst(binX(bins.indexOf(f.bin)), BIN_Y + 10, 14); }
+  for (const f of flying.filter(f => f.t >= 1)) { f.bin.count++; f.bin.landT = t; SFX.splash(); FX.burst(binX(bins.indexOf(f.bin)), BIN_Y + 10, 14); }
   flying = flying.filter(f => f.t < 1);
-  if (state === 'play' && bins.every(b => b.count >= L.perNote)) { state = 'win'; FX.confetti(W); stopClock(); winBest = (progress()[levelIdx] || {}).best || 0; saveResult(levelIdx, starsFor(misses), score); onLevelEnd(); }
+  if (state === 'play' && bins.every(b => b.count >= L.perNote)) { state = 'win'; FX.confetti(W); stopClock(); SFX.win(); winBest = (progress()[levelIdx] || {}).best || 0; saveResult(levelIdx, starsFor(misses), score); onLevelEnd(); }
   for (const q of popups) q.t += dt; popups = popups.filter(q => q.t < 1);
 }
 
-function checkLose() { if (L.lives && misses >= L.lives && state === 'play') { state = 'lose'; stopClock(); } }
+function checkLose() { if (L.lives && misses >= L.lives && state === 'play') { state = 'lose'; stopClock(); SFX.lose(); } }
 
 function update(dt) {
   Viz.sample(dt);
@@ -163,7 +163,7 @@ function update(dt) {
     if (inZone && n.tIn === null) n.tIn = t;
     if (n.good) { n.centsSum += Math.abs(p.cents); n.centsN++; }
     if (n.good) n.hold += dt; else if (inZone) n.hold = Math.max(0, n.hold - dt * 0.5);
-    if (n.hold >= L.hold) { n.done = true; addScore(n); bump(); flying.push({ bin: n.bin, x0: n.x, y0: DUCK_Y, t: 0 }); }
+    if (n.hold >= L.hold) { n.done = true; addScore(n); bump(); SFX.fly(); flying.push({ bin: n.bin, x0: n.x, y0: DUCK_Y, t: 0 }); }
     else if (n.x < MONSTER_X + 40) { n.done = true; misses++; onMiss(); chomp = 0.35; scared.push({ x: MONSTER_X + 40, t: 0 }); FX.burst(MONSTER_X + 60, DUCK_Y, 10, '#ffe082'); }
   }
   // Tocar antes de tiempo: suena la nota que viene, pero aún no está en la zona
@@ -176,9 +176,9 @@ function update(dt) {
   }
   notes = notes.filter(n => !n.done); checkLose();
   for (const f of flying) f.t += dt / 0.7;
-  for (const f of flying.filter(f => f.t >= 1)) { f.bin.count++; f.bin.landT = t; FX.burst(binX(bins.indexOf(f.bin)), BIN_Y + 10, 14); }
+  for (const f of flying.filter(f => f.t >= 1)) { f.bin.count++; f.bin.landT = t; SFX.splash(); FX.burst(binX(bins.indexOf(f.bin)), BIN_Y + 10, 14); }
   flying = flying.filter(f => f.t < 1);
-  if (state === 'play' && bins.every(b => b.count >= L.perNote)) { state = 'win'; FX.confetti(W); stopClock(); winBest = (progress()[levelIdx] || {}).best || 0; saveResult(levelIdx, starsFor(misses), score); onLevelEnd(); }
+  if (state === 'play' && bins.every(b => b.count >= L.perNote)) { state = 'win'; FX.confetti(W); stopClock(); SFX.win(); winBest = (progress()[levelIdx] || {}).best || 0; saveResult(levelIdx, starsFor(misses), score); onLevelEnd(); }
   for (const q of popups) q.t += dt; popups = popups.filter(q => q.t < 1);
 }
 
@@ -333,7 +333,7 @@ function endButtons() {
 function drawEndButtons() {
   for (const b of endButtons()) { g.fillStyle = b.col; g.beginPath(); g.roundRect(b.x, b.y, b.w, b.h, 16); g.fill(); g.fillStyle = '#fff'; g.font = 'bold 28px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(b.t, b.x + b.w / 2, b.y + 45); }
 }
-function endClick(p) { for (const b of endButtons()) if (hit(b, p)) { b.fn(); return; } }
+function endClick(p) { for (const b of endButtons()) if (hit(b, p)) { SFX.tick(); b.fn(); return; } }
 function drawBackground() {
   const gr = g.createLinearGradient(0, 0, 0, 520); gr.addColorStop(0, '#2196f3'); gr.addColorStop(1, '#b3e5fc');   // cielo azul
   g.fillStyle = gr; g.fillRect(0, 0, W, H);
