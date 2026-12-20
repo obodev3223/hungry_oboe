@@ -1,0 +1,4 @@
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:system-ui,sans-serif}
+canvas#c,#stage{position:absolute;left:50%;top:50%;transform-origin:0 0}
+.tag{position:fixed;left:50%;transform:translateX(-50%);top:8px;z-index:9;color:#fff;background:rgba(0,0,0,.55);padding:6px 12px;border-radius:14px;font:600 14px system-ui,sans-serif}
+.tag a{color:#ffd54f;text-decoration:none;margin-right:10px}

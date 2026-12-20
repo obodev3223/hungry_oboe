@@ -1,0 +1,13 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hungry Oboe · Demos gráficas</title>
+<style>body{margin:0;background:#0d1b2a;color:#e9e2cf;font-family:Segoe UI,system-ui,sans-serif;padding:32px}
+h1{margin:0 0 6px}p.s{opacity:.75;margin:0 0 24px}.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;max-width:1100px}
+a.c{display:block;background:#16293b;border:1px solid #2c4660;border-radius:16px;padding:20px;color:inherit;text-decoration:none}a.c:hover{border-color:#d4b35e;background:#1c3349}
+a.c b{font-size:20px;color:#d4b35e}a.c span{display:block;margin-top:8px;font-size:15px;line-height:1.45}.p{color:#9fe0b0}.m{color:#ff9e8e}</style></head><body>
+<h1>Hungry Oboe · demos gráficas</h1><p class="s">La misma escena en 4 tecnologías: pentagrama con redondas, patos bajo él, estanques, pato guía con bocadillo y efecto al acertar. Funcionan en Windows e iPad. Cada demo vuela sola; toca para lanzar chispas.</p>
+<div class="g">
+<a class="c" href="pixi/"><b>1 · PixiJS (2D por GPU)</b><span><span class="p">+ Brillos, desenfoque, partículas y rayos de luz fluidos; poco cambio respecto al juego actual.</span><span class="m">− Añade una librería (~900 KB); el estilo lo tienes que diseñar tú.</span></span></a>
+<a class="c" href="lottie/"><b>2 · Lottie (Rive igual)</b><span><span class="p">+ Pato guía animado como en una app comercial (parpadea, habla, mueve la pajarita); se diseña fuera del código.</span><span class="m">− Necesita un diseñador/herramienta (Rive o After Effects); aquí es un pato hecho a mano en código.</span></span></a>
+<a class="c" href="three/"><b>3 · Three.js (3D real)</b><span><span class="p">+ Volumen, luces y profundidad: el aspecto más «de juego».</span><span class="m">− Mucho más trabajo y más peso para el iPad; hay que modelar todo.</span></span></a>
+<a class="c" href="sober/"><b>4 · Estilo sobrio (Canvas 2D)</b><span><span class="p">+ Cero dependencias y es lo más rápido: solo cambia paleta y formas.</span><span class="m">− Sin efectos de luz avanzados; el límite lo pone Canvas 2D.</span></span></a>
+</div></body></html>

@@ -1,0 +1,26 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Demo 4 · Estilo sobrio (Canvas 2D)</title><link rel="stylesheet" href="../shared/base.css"></head><body>
+<canvas id="c" width="1600" height="900"></canvas>
+<div class="tag"><a href="../">← Índice</a>4 · Estilo sobrio · Canvas 2D (sin librerías nuevas)</div>
+<script src="../shared/scene.js"></script><script src="../shared/art.js"></script><script>
+const cv = document.getElementById('c'), c = cv.getContext('2d'), pal = PAL.sober, S = new Scene();
+function fit() { const k = Math.min(innerWidth / 1600, innerHeight / 900); cv.style.transform = `translate(${-800 * k}px,${-450 * k}px) scale(${k})`; } fit(); addEventListener('resize', fit);
+const bg = document.createElement('canvas'); bg.width = 1600; bg.height = 900; ART.background(bg.getContext('2d'), pal);
+const pn = document.createElement('canvas'); pn.width = 1600; pn.height = 900; ART.panel(pn.getContext('2d'), pal);
+let rings = [], last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; S.update(dt);
+  for (const e of S.drain()) if (e.type === 'hit') rings.push({ x: e.x, y: e.y, t: 0 });
+  c.drawImage(bg, 0, 0); c.drawImage(pn, 0, 0);
+  for (const it of S.items) if (it.state === 'run' && it.x < 1540) ART.note(c, it.x, SCENE.noteY[it.idx], pal, 10);
+  for (const r of rings) { r.t += dt; c.globalAlpha = Math.max(0, 1 - r.t * 1.6); c.strokeStyle = pal.accent; c.lineWidth = 3; c.beginPath(); c.arc(r.x, r.y, 18 + r.t * 110, 0, 7); c.stroke(); } c.globalAlpha = 1; rings = rings.filter(r => r.t < .65);
+  for (const it of S.items) ART.duck(c, it.x, it.y, 1, it.dir, pal, S.t * (it.state === 'fly' ? 30 : 4) + it.ph);
+  SCENE.pondX.forEach((x, i) => ART.pond(c, x, SCENE.pondY, pal, S.t, S.counts[i]));
+  c.fillStyle = pal.text; c.font = `700 40px ${pal.font}`; c.textAlign = 'center'; SCENE.pondX.forEach((x, i) => c.fillText(`${SCENE.names[i]} · ${S.counts[i]} / 3`, x, 880));
+  const talking = S.msg.t < 1.6 ? (Math.sin(S.msg.t * 18) * .5 + .5) : 0;
+  ART.guide(c, 105, 800, pal, S.t, talking, S.guideBounce);
+  ART.bubble(c, S.message, 250, 640, pal, Math.min(1, S.msg.t * 5));
+  ART.hud(c, pal, S.counts.reduce((a, b) => a + b, 0) * 10);
+  requestAnimationFrame(frame);
+} requestAnimationFrame(frame);
+</script></body></html>

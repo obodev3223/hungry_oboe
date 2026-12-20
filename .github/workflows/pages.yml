@@ -22,6 +22,7 @@ jobs:
         run: |
           mkdir _site
           cp index.html audio-test.html *.js _site/
+          cp -r demos _site/demos
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
