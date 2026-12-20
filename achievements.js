@@ -33,7 +33,7 @@ const ACH = [
   { id: 'three_levels', icon: '🗺️', name: 'Camino largo', desc: 'Completa 4 niveles', t: () => levelsDone() >= 4 },
   { id: 'all_levels', icon: '🏔️', name: 'Cima alcanzada', desc: 'Completa todos los niveles', t: () => levelsDone() >= LEVELS.length },
   // Precisión
-  { id: 'no_miss', icon: '💎', name: 'Impecable', desc: 'Completa un nivel sin fallos', t: () => S.f.noMiss },
+  { id: 'no_miss', icon: '💎', name: 'Impecable', desc: 'Completa un nivel sin perder ninguna vida', t: () => S.f.noMiss },
   { id: 'three_stars', icon: '🌟', name: 'Estrella brillante', desc: 'Consigue 3 estrellas en 3 niveles distintos', t: () => Object.values(progress()).filter(r => r.stars >= 3).length >= 3 },
   { id: 'streak10', icon: '🔥', name: 'Racha de 15', desc: '15 notas seguidas sin fallar', t: () => S.bestStreak >= 15 },
   { id: 'streak25', icon: '☄️', name: 'Racha de 40', desc: '40 notas seguidas sin fallar', t: () => S.bestStreak >= 40 },
@@ -51,7 +51,7 @@ const ACH = [
   { id: 'rhythm_first', icon: '🥁', name: 'Al compás', desc: 'Completa un nivel de ritmo', t: () => S.f.rhythm },
   { id: 'onset10', icon: '⏱️', name: 'Pulso exacto', desc: '30 entradas en el pulso justo', t: () => S.onsets >= 30 },
   { id: 'whole', icon: '🌬️', name: 'Aliento largo', desc: 'Mantén una blanca entera afinada', t: () => S.f.whole },
-  { id: 'rhythm_clean', icon: '🎶', name: 'Ritmo limpio', desc: 'Nivel de ritmo sin fallos', t: () => S.f.rhythmClean },
+  { id: 'rhythm_clean', icon: '🎶', name: 'Ritmo limpio', desc: 'Nivel de ritmo sin perder ninguna vida', t: () => S.f.rhythmClean },
   // Agudos
   { id: 'high1', icon: '🕊️', name: 'Subiendo', desc: 'Acierta un Re agudo o más alto', t: () => S.f.re5 },
   { id: 'high25', icon: '🪽', name: 'Agudos', desc: '50 notas agudas (Do agudo o más)', t: () => S.high >= 50 },

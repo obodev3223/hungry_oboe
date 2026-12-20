@@ -26,7 +26,7 @@ const Msg = (function () {
     },
     onMiss() {
       const was = streak; streak = 0;
-      const lives = L && L.maxMisses ? L.maxMisses + 1 - misses : 99;
+      const lives = L && L.lives ? L.lives - misses : 99;
       if (lives === 1) say('💔 ¡Última vida!', '#ff5252', 4, 2.2);
       else if (lives === 2) say('¡Cuidado! Te quedan 2 vidas', '#ffb74d', 3, 2.2);
       else say(was >= 5 ? '¡Racha rota! Otra vez' : '¡Casi! Inténtalo otra vez', '#ff8a65', 2);
