@@ -95,7 +95,8 @@ function drawConfig() {
     button(C2 + 405, r3, 105, 44, 'Blanca', () => toggleFig(2), l.figs.includes(2));
   }
   button(C1, 524, 530, 44, 'Acelerar con los aciertos (+4 %, hasta ×1,6): ' + (l.accel ? 'Sí' : 'No'), () => { l.accel = !l.accel; saveLevels(); }, !!l.accel, 20);
-  button(C2, 524, 530, 44, 'Desbloquear todos los niveles: ' + (unlockAll ? 'Sí' : 'No'), () => { unlockAll = !unlockAll; try { localStorage.setItem('hungry_oboe_unlock', unlockAll ? '1' : '0'); } catch (e) {} }, unlockAll, 20);
+  { const cur = l.base || 'auto', opts = [['auto', 'Automática (' + BASE_STYLES[cfgIdx % BASE_STYLES.length][1] + ')']].concat(BASE_STYLES), k = opts.findIndex(o => o[0] === cur);
+    button(C2, 524, 530, 44, '🎵 Base musical: ' + opts[Math.max(0, k)][1] + '  ▸', () => { const nx = opts[(Math.max(0, k) + 1) % opts.length][0]; if (nx === 'auto') delete l.base; else l.base = nx; saveLevels(); if (actx && mixMode === 'base') { baseStyle = baseFor(l, cfgIdx); previewMix(); } }, false, 20); }
   // Acciones
   section('Acciones', 600);
   button(C1, 612, 360, 50, '▶ Probar este nivel', () => { cfgName.style.display = 'none'; saveLevels(); startLevel(cfgIdx); fromConfig = true; }, true);
