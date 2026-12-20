@@ -36,7 +36,7 @@ const Msg = (function () {
       if (cur.t >= cur.dur) { cur = null; return; }
       const k = cur.t / cur.dur, pop = 1 + 0.4 * Math.exp(-cur.t * 9), a = k > 0.8 ? (1 - k) / 0.2 : 1;
       g.save(); g.globalAlpha = a; g.translate(W / 2, 520 - k * 8); g.scale(pop, pop);
-      g.font = 'bold ' + (cur.prio >= 3 ? 40 : 34) + 'px system-ui'; g.textAlign = 'center';
+      g.font = 'bold ' + (cur.prio >= 3 ? 40 : 34) + 'px Nunito, system-ui, sans-serif'; g.textAlign = 'center';
       g.lineJoin = 'round'; g.lineWidth = 8; g.strokeStyle = 'rgba(20,10,50,.85)'; g.strokeText(cur.text, 0, 0);
       g.shadowColor = cur.color; g.shadowBlur = 16; g.fillStyle = cur.color; g.fillText(cur.text, 0, 0);
       g.restore();
