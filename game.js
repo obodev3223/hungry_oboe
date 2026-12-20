@@ -192,7 +192,7 @@ function drawBeatGrid() {
   }
   g.strokeStyle = '#69f0ae'; g.lineWidth = 4; g.beginPath(); g.moveTo(LINE_X, top - 20); g.lineTo(LINE_X, bot + 20); g.stroke();
 }
-function drawNote(x, y, color, step, hollow, acc) {
+function drawNote(x, y, color, step, hollow, acc, whole) {   // whole = redonda (hueca, sin plica)
   g.strokeStyle = '#e8e0ff'; g.lineWidth = 2;
   if (step !== undefined) { // líneas adicionales
     for (let s = 0; s >= step; s -= 2) { const ly = noteY(s); g.beginPath(); g.moveTo(x - 20, ly); g.lineTo(x + 20, ly); g.stroke(); }
@@ -200,6 +200,7 @@ function drawNote(x, y, color, step, hollow, acc) {
   }
   g.fillStyle = color; g.strokeStyle = color; g.lineWidth = 3; g.shadowColor = color; g.shadowBlur = 14;
   if (acc) { g.font = 'bold 34px system-ui'; g.textAlign = 'center'; g.fillText(acc === '#' ? '♯' : '♭', x - 30, y + 11); }
+  if (whole) { if (!R3.on()) { g.beginPath(); g.ellipse(x, y, 18, 12, 0, 0, 7); g.fill(); g.shadowBlur = 0; g.fillStyle = '#244a6b'; g.beginPath(); g.ellipse(x, y, 6, 9.5, 0.9, 0, 7); g.fill(); } g.shadowBlur = 0; return; }
   if (!R3.on()) { g.beginPath(); g.ellipse(x, y, 14, 10, -0.35, 0, 7); if (hollow) { g.lineWidth = 4; g.stroke(); g.fillStyle = '#1b1238'; g.beginPath(); g.ellipse(x, y, 8, 5, -0.35, 0, 7); g.fill(); } else g.fill(); }
   g.shadowBlur = 0; g.lineWidth = 3; g.beginPath(); const up = step !== undefined && step < 6; // plica
   if (up) { g.moveTo(x + 12, y - 2); g.lineTo(x + 12, y - 70); } else { g.moveTo(x - 12, y + 2); g.lineTo(x - 12, y + 70); } g.stroke();
@@ -302,7 +303,7 @@ function draw() {
       g.fillStyle = '#ffffff25'; g.beginPath(); g.roundRect(n.x, y - 6, len, 12, 6); g.fill();
       g.fillStyle = '#69f0ae'; g.beginPath(); g.roundRect(n.x, y - 6, Math.max(0, len * Math.min(1, n.onTune / (n.d * spb))), 12, 6); g.fill();
       drawNote(n.x, y, col, n.bin.step, n.d >= 2, n.bin.acc);
-    } else drawNote(n.x, noteY(n.bin.step), col, n.bin.step, false, n.bin.acc);
+    } else drawNote(n.x, noteY(n.bin.step), col, n.bin.step, true, n.bin.acc, true);
     if (!L.rhythm && n.inZone) { // barra de mantener la nota
       g.fillStyle = '#ffffff30'; g.fillRect(n.x - 30, noteY(n.bin.step) - 100, 60, 8);
       g.fillStyle = '#69f0ae'; g.fillRect(n.x - 30, noteY(n.bin.step) - 100, 60 * Math.min(1, n.hold / L.hold), 8);
