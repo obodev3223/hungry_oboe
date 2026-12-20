@@ -210,7 +210,7 @@ function drawNote(x, y, color, step, hollow, acc, whole) {   // whole = redonda 
   }
   g.fillStyle = color; g.strokeStyle = color; g.lineWidth = 3; g.shadowColor = color; g.shadowBlur = 14;
   if (acc) { g.font = 'bold 34px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(acc === '#' ? '♯' : '♭', x - 30, y + 11); }
-  if (whole) { if (!R3.on()) { g.beginPath(); g.ellipse(x, y, 18, 12, 0, 0, 7); g.fill(); g.shadowBlur = 0; g.fillStyle = '#244a6b'; g.beginPath(); g.ellipse(x, y, 6, 9.5, 0.9, 0, 7); g.fill(); } g.shadowBlur = 0; return; }
+  if (whole) { if (!R3.on()) { g.beginPath(); g.ellipse(x, y, 18, 12, 0, 0, 7); g.ellipse(x, y, 6, 9.5, 0.9, 0, 7, true); g.fill('evenodd'); } g.shadowBlur = 0; return; }
   if (!R3.on()) { g.beginPath(); g.ellipse(x, y, 14, 10, -0.35, 0, 7); if (hollow) { g.lineWidth = 4; g.stroke(); g.fillStyle = '#1b1238'; g.beginPath(); g.ellipse(x, y, 8, 5, -0.35, 0, 7); g.fill(); } else g.fill(); }
   g.shadowBlur = 0; g.lineWidth = 3; g.beginPath(); const up = step !== undefined && step < 6; // plica
   if (up) { g.moveTo(x + 12, y - 2); g.lineTo(x + 12, y - 70); } else { g.moveTo(x - 12, y + 2); g.lineTo(x - 12, y + 70); } g.stroke();
