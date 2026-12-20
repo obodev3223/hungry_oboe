@@ -266,14 +266,14 @@ function drawBins() {
 }
 function draw() {
   g.clearRect(0, 0, W, H);
-  PX.show(state === 'play' || state === 'win' || state === 'lose');   // capa PixiJS solo en la pantalla de juego
+  PX.show(true, state === 'play' || state === 'win' || state === 'lose' ? 'play' : 'menu');   // capa PixiJS de fondo (en juego, con el panel del pentagrama)
   if (!PX.on()) drawBackground();
   g.textAlign = 'center';
   if (state === 'config') { drawConfig(); drawVersion(); return; }
   if (state === 'ach') { drawAch(); drawVersion(); return; }
   if (state === 'create') { drawCreate(); drawVersion(); return; }
   if (state === 'profile') { if (!student) { toMenu(); return; } drawProfile(); drawVersion(); return; }
-  if (state === 'viz') { Viz.full(20); g.fillStyle = '#3a2f66'; g.beginPath(); g.roundRect(VIZBACK.x, VIZBACK.y, VIZBACK.w, VIZBACK.h, 12); g.fill(); g.fillStyle = '#fff'; g.font = '22px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('← Volver', VIZBACK.x + VIZBACK.w / 2, VIZBACK.y + 31); drawVersion(); return; }
+  if (state === 'viz') { Viz.full(20); g.fillStyle = '#1f3442'; g.beginPath(); g.roundRect(VIZBACK.x, VIZBACK.y, VIZBACK.w, VIZBACK.h, 12); g.fill(); g.fillStyle = '#fff'; g.font = '22px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('← Volver', VIZBACK.x + VIZBACK.w / 2, VIZBACK.y + 31); drawVersion(); return; }
   if (state === 'menu') { Menu.draw(frameDt); drawVersion(); return; }
   if (state === 'options') { Menu.opt(); drawVersion(); return; }
   drawStaff(); drawDucks(); drawBins();
@@ -328,9 +328,9 @@ function draw() {
 let winBest = 0;
 function endButtons() {
   const hasNext = state === 'win' && levelIdx + 1 < LEVELS.length, y = 500, h = 70, w = 300, gap = 30;
-  const list = [{ t: state === 'win' ? '🔁 Repetir' : '🔁 Reintentar', fn: () => startLevel(levelIdx), col: '#7c4dff' }];
-  if (hasNext) list.push({ t: '➡ Siguiente nivel', fn: () => startLevel(levelIdx + 1), col: '#00acc1' });
-  list.push({ t: '🏠 Menú', fn: leaveLevel, col: '#546e7a' });
+  const list = [{ t: state === 'win' ? '🔁 Repetir' : '🔁 Reintentar', fn: () => startLevel(levelIdx), col: '#2f6f70' }];
+  if (hasNext) list.push({ t: '➡ Siguiente nivel', fn: () => startLevel(levelIdx + 1), col: '#3f7f88' });
+  list.push({ t: '🏠 Menú', fn: leaveLevel, col: '#3a4a56' });
   const x0 = (W - (list.length * w + (list.length - 1) * gap)) / 2;
   return list.map((b, i) => Object.assign(b, { x: x0 + i * (w + gap), y, w, h }));
 }
@@ -350,7 +350,7 @@ function drawBackground() {
   g.fillStyle = '#2e7d32'; g.beginPath(); g.moveTo(0, 580); for (let xx = 0; xx <= W; xx += 40) g.lineTo(xx, 565 + Math.sin(xx / 110 + 1) * 20); g.lineTo(W, H); g.lineTo(0, H); g.fill();
   for (let k = 0; k < 14; k++) { const fx = (k * 97 + 40) % W, fy = 690 + (k * 37) % 25, c = ['#ff80ab', '#ffeb3b', '#ff9800', '#b388ff'][k % 4]; g.fillStyle = c; for (let p = 0; p < 5; p++) { g.beginPath(); g.arc(fx + Math.cos(p * 1.256) * 6, fy + Math.sin(p * 1.256) * 6, 4, 0, 7); g.fill(); } g.fillStyle = '#fff59d'; g.beginPath(); g.arc(fx, fy, 3, 0, 7); g.fill(); }
 }
-function drawVersion() { g.font = '16px Nunito, system-ui, sans-serif'; g.fillStyle = '#9a93b8'; g.textAlign = 'right'; g.fillText('v' + VERSION, W - 12, H - 10); }
+function drawVersion() { g.font = '16px Nunito, system-ui, sans-serif'; g.fillStyle = '#8a96a0'; g.textAlign = 'right'; g.fillText('v' + VERSION, W - 12, H - 10); }
 
 // ---------- Bucle y entrada táctil ----------
 // Coloca los campos de texto HTML sobre el canvas respetando el escalado y las bandas negras

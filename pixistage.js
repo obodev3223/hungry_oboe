@@ -65,7 +65,7 @@ const PX = (function () {
   return {
     init, ready: () => ready,
     on: () => ready && want,
-    show(v) { want = !!v; apply(); },
+    show(v, mode) { want = !!v; if (ready) { const pl = mode !== 'menu'; panel.visible = pl; if (!pl) zoneInfo = {}; } apply(); },
     zone(info) { zoneInfo = info || {}; },
     hit(x, y, perfect) {
       if (!ready) return false;

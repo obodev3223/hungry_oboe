@@ -114,11 +114,11 @@ function drawToasts(dt) {
   const k = q.t < 0.4 ? q.t / 0.4 : q.t > 3.6 ? Math.max(0, (4 - q.t) / 0.4) : 1;
   const y = -90 + 150 * k;
   g.save(); g.globalAlpha = Math.min(1, k * 1.5);
-  g.fillStyle = '#2b2160'; g.strokeStyle = q.title ? '#ffca28' : '#69f0ae'; g.lineWidth = 4;
+  g.fillStyle = '#14283a'; g.strokeStyle = q.title ? '#ffca28' : '#7fd8be'; g.lineWidth = 4;
   g.beginPath(); g.roundRect(W / 2 - 300, y - 40, 600, 84, 18); g.fill(); g.stroke();
   g.textAlign = 'left'; g.fillStyle = '#fff';
   if (q.title) { g.font = '48px Nunito, system-ui, sans-serif'; g.fillText(q.title[2], W / 2 - 280, y + 18); g.font = 'bold 28px Nunito, system-ui, sans-serif'; g.fillText('¡Nuevo título: ' + q.title[1] + '!', W / 2 - 205, y + 12); }
-  else { g.font = '48px Nunito, system-ui, sans-serif'; g.fillText(q.a.icon, W / 2 - 280, y + 18); g.font = 'bold 26px Nunito, system-ui, sans-serif'; g.fillText('¡Logro: ' + q.a.name + '!', W / 2 - 205, y - 6); g.font = '19px Nunito, system-ui, sans-serif'; g.fillStyle = '#cfc8ff'; g.fillText(q.a.desc, W / 2 - 205, y + 26); }
+  else { g.font = '48px Nunito, system-ui, sans-serif'; g.fillText(q.a.icon, W / 2 - 280, y + 18); g.font = 'bold 26px Nunito, system-ui, sans-serif'; g.fillText('¡Logro: ' + q.a.name + '!', W / 2 - 205, y - 6); g.font = '19px Nunito, system-ui, sans-serif'; g.fillStyle = '#c8c2b0'; g.fillText(q.a.desc, W / 2 - 205, y + 26); }
   g.restore();
   if (q.t >= 4) toasts.shift();
 }
@@ -129,14 +129,14 @@ function drawAch() {
   const mins = Math.round(weekSecs() / 60), ses = Math.round(sessionSecs / 60);
   g.font = '18px Nunito, system-ui, sans-serif'; g.fillStyle = '#aaa'; g.fillText('Esta sesión: ' + ses + ' min · Últimos 7 días: ' + mins + ' min · Notas acertadas: ' + S.hits + ' · Mejor racha: ' + S.bestStreak, W / 2, 118);
   achBack = { x: 20, y: 18, w: 150, h: 46 };
-  g.fillStyle = '#3a2f66'; g.beginPath(); g.roundRect(20, 18, 150, 46, 12); g.fill(); g.fillStyle = '#fff'; g.font = '22px Nunito, system-ui, sans-serif'; g.fillText('← Volver', 95, 48);
+  g.fillStyle = '#1f3442'; g.beginPath(); g.roundRect(20, 18, 150, 46, 12); g.fill(); g.fillStyle = '#fff'; g.font = '22px Nunito, system-ui, sans-serif'; g.fillText('← Volver', 95, 48);
   const cols = 3, cw = 400, ch = 54, x0 = (W - cols * cw - 2 * 14) / 2;
   ACH.forEach((a, i) => {
     const c = i % cols, r = Math.floor(i / cols), x = x0 + c * (cw + 14), y = 132 + r * (ch + 5), got = !!A[a.id];
-    g.fillStyle = got ? '#34286e' : '#1d1740'; g.strokeStyle = got ? '#69f0ae' : '#2e2760'; g.lineWidth = 2;
+    g.fillStyle = got ? '#1f3a44' : '#101e2a'; g.strokeStyle = got ? '#7fd8be' : '#22333f'; g.lineWidth = 2;
     g.beginPath(); g.roundRect(x, y, cw, ch, 12); g.fill(); g.stroke();
     g.globalAlpha = got ? 1 : 0.35; g.font = '30px Nunito, system-ui, sans-serif'; g.textAlign = 'left'; g.fillStyle = '#fff'; g.fillText(a.icon, x + 12, y + 38);
-    g.font = 'bold 18px Nunito, system-ui, sans-serif'; g.fillText(a.name, x + 60, y + 22); g.font = '14px Nunito, system-ui, sans-serif'; g.fillStyle = '#cfc8ff'; g.fillText(a.desc, x + 60, y + 42); g.globalAlpha = 1;
+    g.font = 'bold 18px Nunito, system-ui, sans-serif'; g.fillText(a.name, x + 60, y + 22); g.font = '14px Nunito, system-ui, sans-serif'; g.fillStyle = '#c8c2b0'; g.fillText(a.desc, x + 60, y + 42); g.globalAlpha = 1;
   });
 }
 let achBack = null;
