@@ -16,7 +16,7 @@ const Msg = (function () {
   function guide(x, y, s, md, tt) {
     const cheer = md === 'cheer', sur = md === 'surprised', oops = md === 'oops', hap = md === 'happy' || cheer;
     const hop = cheer ? -Math.abs(Math.sin(tt * 9)) * 14 : sur ? -Math.max(0, 1 - moodT * 5) * 12 : Math.sin(tt * 2.2) * 2.5;
-    g.save(); g.translate(x, y + hop); g.scale(s, s); if (oops) g.rotate(-0.04 + Math.sin(tt * 3) * 0.02);
+    g.save(); g.translate(x, y + hop); g.scale(s, s); g.rotate(-0.12); if (oops) g.rotate(-0.04 + Math.sin(tt * 3) * 0.02);
     g.shadowColor = 'rgba(0,30,60,.35)'; g.shadowBlur = 12; g.shadowOffsetY = 6;
     g.fillStyle = '#ffd54f'; g.beginPath(); g.ellipse(0, 8, 36, 25, 0, 0, 7); g.fill();                                 // cuerpo
     g.beginPath(); g.moveTo(-28, 0); g.quadraticCurveTo(-52, -6, -50, -22); g.quadraticCurveTo(-38, -10, -22, -8); g.fill();   // cola
@@ -56,17 +56,17 @@ const Msg = (function () {
     for (const w of words) { const t2 = line ? line + ' ' + w : w; if (g.measureText(t2).width > maxW && line) { lines.push(line); line = w; } else line = t2; }
     if (line) lines.push(line); return lines;
   }
-  function bubble(lines, color, k, small) {
-    const fs = small ? 20 : 24, lh = fs + 6; g.font = '800 ' + fs + 'px Nunito, system-ui, sans-serif';
-    let w = 0; for (const l of lines) w = Math.max(w, g.measureText(l).width); w = Math.min(290, w + 34);
-    const h = lines.length * lh + 20, x = 22, bottom = 568, y = bottom - h, tx = 104, ty = 600;
-    g.save(); g.translate(tx, ty); const pop = k < 1 ? 0.6 + 0.4 * (1 - Math.pow(1 - k, 3)) + 0.12 * Math.sin(k * Math.PI) : 1; g.scale(pop, pop); g.translate(-tx, -ty); g.globalAlpha = Math.min(1, k * 2.5);
+  function bubble(text, color, k, small) {   // viñeta de una línea, a la derecha de la cara del pato
+    const fs = small ? 21 : 23; g.font = '800 ' + fs + 'px Nunito, system-ui, sans-serif';
+    const w = Math.min(640, g.measureText(text).width + 40), h = 46, x = 178, y = 500, tx = 186, ty = 664;
+    g.save(); g.translate(tx, ty); const pop = k < 1 ? 0.6 + 0.4 * (1 - Math.pow(1 - k, 3)) + 0.12 * Math.sin(k * Math.PI) : 1; g.scale(pop, pop); g.translate(-tx, -ty); g.globalAlpha *= Math.min(1, k * 2.5);
     g.shadowColor = 'rgba(0,30,60,.35)'; g.shadowBlur = 14; g.shadowOffsetY = 5;
     g.fillStyle = '#fff'; g.strokeStyle = color; g.lineWidth = 5; g.lineJoin = 'round';
-    g.beginPath(); g.roundRect(x, y, w, h, 18); g.moveTo(58, bottom - 2); g.lineTo(tx, ty); g.lineTo(96, bottom - 2); g.fill(); g.stroke(); g.shadowBlur = 0; g.shadowOffsetY = 0; g.shadowColor = 'transparent';   // cuerpo + rabillo
-    g.fillStyle = '#fff'; g.beginPath(); g.moveTo(62, bottom - 3); g.lineTo(tx - 2, ty - 3); g.lineTo(92, bottom - 3); g.closePath(); g.fill();                   // tapa la unión
-    g.textAlign = 'center'; g.fillStyle = '#1b2a49'; lines.forEach((l, i) => g.fillText(l, x + w / 2, y + 10 + lh * (i + 0.78)));
-    g.restore(); return { x, y, w, h };
+    g.beginPath(); g.roundRect(x, y, w, h, 20); g.moveTo(x + 22, y + h - 2); g.lineTo(tx, ty); g.lineTo(x + 52, y + h - 2); g.fill(); g.stroke();
+    g.shadowBlur = 0; g.shadowOffsetY = 0; g.shadowColor = 'transparent';
+    g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x + 26, y + h - 3); g.lineTo(tx + 1, ty - 6); g.lineTo(x + 48, y + h - 3); g.closePath(); g.fill();   // tapa la unión
+    g.textAlign = 'center'; g.fillStyle = '#1b2a49'; g.fillText(text, x + w / 2, y + h / 2 + fs * 0.36);
+    g.restore();
   }
   return {
     reset() { streak = 0; hits = 0; cur = null; mood = 'idle'; lastNote = null; say('¡Vamos allá!', '#43a047', 1, 1.8, 'cheer'); },
@@ -95,14 +95,14 @@ const Msg = (function () {
     draw(dt) {
       moodT += dt; if (cur) { cur.t += dt; if (cur.t >= cur.dur) { cur = null; mood = 'idle'; } }
       const n = Viz.current(), idleNote = !cur && n;
-      guide(98, 674, 1.32, cur ? mood : idleNote ? 'idle' : 'idle', t);
+      guide(70, 742, 2.2, cur ? mood : idleNote ? 'idle' : 'idle', t);
       if (cur) {
         const k = Math.min(1, cur.t / 0.35), fade = cur.t > cur.dur - 0.3 ? Math.max(0, (cur.dur - cur.t) / 0.3) : 1;
-        g.save(); g.globalAlpha = fade; g.font = '800 24px Nunito, system-ui, sans-serif'; bubble(wrap(cur.text, 250), cur.color, k, false); g.restore(); bubbleK = 0; lastNote = null;
+        g.save(); g.globalAlpha = fade; bubble(cur.text, cur.color, k, false); g.restore(); bubbleK = 0; lastNote = null;
       } else if (n) {   // la nota que suena
         bubbleK = Math.min(1, bubbleK + dt * 6); const c = Math.abs(n.cents), tol = L ? L.tol : 20, col = c <= tol ? '#43a047' : c <= tol * 2 ? '#f9a825' : '#e53935';
         const hint = c <= tol ? '¡afinada!' : n.cents > 0 ? 'un poco alta ↓' : 'un poco baja ↑';
-        g.font = '800 20px Nunito, system-ui, sans-serif'; bubble(['♪ ' + NOTE_NAMES[n.midi % 12] + (Math.floor(n.midi / 12) - 1), (n.cents > 0 ? '+' : '') + Math.round(n.cents) + ' cents · ' + hint], col, bubbleK, true);
+        bubble('♪ ' + NOTE_NAMES[n.midi % 12] + (Math.floor(n.midi / 12) - 1) + '  ·  ' + (n.cents > 0 ? '+' : '') + Math.round(n.cents) + ' cents · ' + hint, col, bubbleK, true);
       } else bubbleK = 0;
     }
   };
