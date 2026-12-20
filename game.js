@@ -69,7 +69,7 @@ function startLevel(i) {
   const parsed = L.notes.map(parse);
   bins = parsed.map(n => ({ ...n, count: 0 }));
   notes = []; flying = []; scared = []; misses = 0; score = 0; popups = []; spawnT = 1; state = 'play';
-  nowBeat = -1; nextOnset = 4; beatFb = 0; accelMul = 1;
+  nowBeat = -1; nextOnset = 4; beatFb = 0; accelMul = 1; Msg.reset();
   if (L.rhythm) { if (actx) startClock(L.bpm); else beatFb = -0.3 * L.bpm / 60; }
 }
 let accelMul = 1, scared = [];
@@ -283,8 +283,9 @@ function draw() {
   }
   drawStaff(); drawDucks(); drawBins();
   g.fillStyle = '#fff'; g.font = '26px system-ui'; g.textAlign = 'left'; g.fillText('Nivel ' + (levelIdx + 1) + ' · ' + L.name, 24, 40);
-  g.textAlign = 'right'; g.fillText('Puntos: ' + score + ' · Fallos: ' + misses + (L.maxMisses ? ' / ' + L.maxMisses : ''), W - 24, 40);
-  if (L.accel) { g.fillStyle = '#ffca28'; g.font = '20px system-ui'; g.fillText('⚡ Velocidad ×' + accelMul.toFixed(2), W - 24, 68); }
+  g.textAlign = 'right'; g.fillText('Puntos: ' + score + (L.maxMisses ? '' : ' · Fallos: ' + misses), W - 24, 40);
+  if (L.maxMisses) { const lv = Math.max(0, L.maxMisses + 1 - misses); g.font = '24px system-ui'; g.fillStyle = lv <= 2 ? '#ff5252' : '#ff8a80'; g.fillText('❤'.repeat(Math.min(lv, 10)) + (lv > 10 ? ' ×' + lv : ''), W - 24, 70); g.font = '26px system-ui'; }
+  if (L.accel) { g.fillStyle = '#ffca28'; g.font = '20px system-ui'; g.fillText('⚡ Velocidad ×' + accelMul.toFixed(2), W - 24, 100); }
   g.fillStyle = '#ffffff22'; g.beginPath(); g.roundRect(W / 2 - 60, 12, 120, 40, 10); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '22px system-ui'; g.fillText('Menú', W / 2, 40);
   for (const n of notes) {
     const col = n.good ? '#69f0ae' : n.near ? '#ffca28' : n.failed ? '#ff8a80' : '#ffffff';
@@ -320,6 +321,7 @@ function draw() {
     g.font = '30px system-ui'; g.fillText('Puntos: ' + score + ' · Fallos: ' + misses, W / 2, 470);
     g.font = '26px system-ui'; g.fillText('Toca para volver al menú', W / 2, 530);
   }
+  if (state === 'play') Msg.draw(frameDt);
   FX.draw(g);
   drawVersion();
 }
@@ -350,7 +352,8 @@ function placeUI() {
     Object.assign(cfgName.style, { left: (ox + 160 * k) + 'px', top: (oy + 136 * k) + 'px', width: (500 * k) + 'px', height: (46 * k) + 'px', fontSize: (20 * k) + 'px' });
   }
 }
-function frame(ts) { placeUI(); const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts; update(dt); draw(); drawToasts(dt); R3.render(t); requestAnimationFrame(frame); }
+let frameDt = 0.016;
+function frame(ts) { placeUI(); const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts; frameDt = dt; update(dt); draw(); drawToasts(dt); R3.render(t); requestAnimationFrame(frame); }
 function levelBtn(i) { const c = i % 4, r = Math.floor(i / 4), n = Math.min(4, LEVELS.length - r * 4); const x0 = (W - (n * 310 - 30)) / 2; return { x: x0 + c * 310, y: 215 + r * 165, w: 280, h: 140 }; }
 const MIXBTN = { x: 140, y: 600, w: 380, h: 52 }, ACHBTN = { x: 540, y: 600, w: 250, h: 52 }, CFGBTN = { x: 810, y: 600, w: 330, h: 52 }, DEV1 = { x: 1000, y: 12, w: 126, h: 30 }, DEV2 = { x: 1134, y: 12, w: 126, h: 30 }, PROFBTN = { x: 270, y: 664, w: 250, h: 40 }, VIEWBTN = { x: 540, y: 664, w: 250, h: 40 }, VIZBTN = { x: 810, y: 664, w: 250, h: 40 }, VIZBACK = { x: 20, y: 18, w: 150, h: 46 };
 const hit = (b, p) => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h;

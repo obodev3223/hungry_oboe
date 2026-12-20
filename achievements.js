@@ -78,6 +78,7 @@ function checkAch() {
 
 // ---- Eventos del juego ----
 function onHit(i) {   // i: { midi, cents, fast, precise, whole, rhythm }
+  Msg.onHit(i);
   if (!tracking()) return;
   S.hits++; S.streak++; S.bestStreak = Math.max(S.bestStreak, S.streak);
   if (i.cents < 5) S.perfect++;
@@ -89,7 +90,7 @@ function onHit(i) {   // i: { midi, cents, fast, precise, whole, rhythm }
   if (i.midi >= 76) S.top++;
   checkAch();
 }
-function onMiss() { if (tracking()) { S.streak = 0; } }
+function onMiss() { Msg.onMiss(); if (tracking()) { S.streak = 0; } }
 function onLevelEnd() {
   if (!tracking()) return;
   if (misses === 0) S.f.noMiss = true;
