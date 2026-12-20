@@ -266,6 +266,12 @@ function draw() {
     g.fillStyle = '#3a2f66'; g.beginPath(); g.roundRect(MIXBTN.x, MIXBTN.y, MIXBTN.w, MIXBTN.h, 14); g.fill(); g.fillStyle = '#fff'; g.font = '24px system-ui'; g.textAlign = 'center'; g.fillText('🔊 Sonido en ritmos: ' + MIX_NAMES[mixMode], MIXBTN.x + MIXBTN.w / 2, MIXBTN.y + 34);
     g.fillStyle = '#3a2f66'; g.beginPath(); g.roundRect(ACHBTN.x, ACHBTN.y, ACHBTN.w, ACHBTN.h, 14); g.fill(); g.fillStyle = '#fff'; g.fillText('🏆 Logros', ACHBTN.x + ACHBTN.w / 2, ACHBTN.y + 34);
     g.fillStyle = '#3a2f66'; g.beginPath(); g.roundRect(CFGBTN.x, CFGBTN.y, CFGBTN.w, CFGBTN.h, 14); g.fill(); g.fillStyle = '#fff'; g.fillText('⚙ Configurar niveles', CFGBTN.x + CFGBTN.w / 2, CFGBTN.y + 34);
+    // Botones de desarrollo (discretos): borrar el perfil actual / borrar logros y estadísticas. Se confirman con un segundo toque.
+    [[DEV1, 'perfil', '🛠 Borrar perfil'], [DEV2, 'logros', '🛠 Borrar logros']].forEach(([b, k, txt]) => {
+      const arm = devArm.k === k && performance.now() - devArm.t < 3000;
+      g.globalAlpha = 0.75; g.fillStyle = arm ? '#c62828' : '#2a2455'; g.beginPath(); g.roundRect(b.x, b.y, b.w, b.h, 8); g.fill();
+      g.fillStyle = '#fff'; g.font = '14px system-ui'; g.textAlign = 'center'; g.fillText(arm ? '¿Seguro? Otra vez' : txt, b.x + b.w / 2, b.y + 20); g.globalAlpha = 1;
+    });
     g.fillStyle = '#3a2f66'; g.beginPath(); g.roundRect(PROFBTN.x, PROFBTN.y, PROFBTN.w, PROFBTN.h, 12); g.fill(); g.fillStyle = '#fff'; g.font = '22px system-ui'; g.textAlign = 'center'; g.fillText('👤 Perfil', PROFBTN.x + PROFBTN.w / 2, PROFBTN.y + 28);
     g.fillStyle = '#3a2f66'; g.beginPath(); g.roundRect(VIEWBTN.x, VIEWBTN.y, VIEWBTN.w, VIEWBTN.h, 12); g.fill(); g.fillStyle = '#fff'; g.font = '22px system-ui'; g.textAlign = 'center'; g.fillText('🧊 Vista 3D: ' + (view3d ? (R3.failed() ? 'no disponible' : 'sí') : 'no'), VIEWBTN.x + VIEWBTN.w / 2, VIEWBTN.y + 28);
     g.fillStyle = '#3a2f66'; g.beginPath(); g.roundRect(VIZBTN.x, VIZBTN.y, VIZBTN.w, VIZBTN.h, 12); g.fill(); g.fillStyle = '#fff'; g.font = '22px system-ui'; g.textAlign = 'center'; g.fillText('🎙 Visor de sonido', VIZBTN.x + VIZBTN.w / 2, VIZBTN.y + 28);
@@ -342,7 +348,7 @@ function placeUI() {
 }
 function frame(ts) { placeUI(); const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts; update(dt); draw(); drawToasts(dt); R3.render(t); requestAnimationFrame(frame); }
 function levelBtn(i) { const c = i % 4, r = Math.floor(i / 4), n = Math.min(4, LEVELS.length - r * 4); const x0 = (W - (n * 310 - 30)) / 2; return { x: x0 + c * 310, y: 215 + r * 165, w: 280, h: 140 }; }
-const MIXBTN = { x: 140, y: 600, w: 380, h: 52 }, ACHBTN = { x: 540, y: 600, w: 250, h: 52 }, CFGBTN = { x: 810, y: 600, w: 330, h: 52 }, PROFBTN = { x: 270, y: 664, w: 250, h: 40 }, VIEWBTN = { x: 540, y: 664, w: 250, h: 40 }, VIZBTN = { x: 810, y: 664, w: 250, h: 40 }, VIZBACK = { x: 20, y: 18, w: 150, h: 46 };
+const MIXBTN = { x: 140, y: 600, w: 380, h: 52 }, ACHBTN = { x: 540, y: 600, w: 250, h: 52 }, CFGBTN = { x: 810, y: 600, w: 330, h: 52 }, DEV1 = { x: 1000, y: 12, w: 126, h: 30 }, DEV2 = { x: 1134, y: 12, w: 126, h: 30 }, PROFBTN = { x: 270, y: 664, w: 250, h: 40 }, VIEWBTN = { x: 540, y: 664, w: 250, h: 40 }, VIZBTN = { x: 810, y: 664, w: 250, h: 40 }, VIZBACK = { x: 20, y: 18, w: 150, h: 46 };
 const hit = (b, p) => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h;
 const who = document.getElementById('who'), whoIn = document.getElementById('whoIn'), list = document.getElementById('students');
 function setStudent(n) { student = n.trim(); if (student) loadStudent(); else { S = null; A = null; loadedFor = null; } sessionSecs = 0; }
@@ -351,6 +357,14 @@ refreshList(); whoIn.value = db().last || ''; setStudent(whoIn.value);
 whoIn.addEventListener('input', () => setStudent(whoIn.value));
 who.style.display = 'block';
 function leaveLevel() { if (fromConfig) { fromConfig = false; stopClock(); openConfig(); } else toMenu(); }
+let devArm = { k: null, t: 0 };
+function devAction(k) {   // solo para pruebas: pide confirmar con un segundo toque
+  if (!student) { whoIn.focus(); return; }
+  if (!(devArm.k === k && performance.now() - devArm.t < 3000)) { devArm = { k, t: performance.now() }; return; }
+  devArm = { k: null, t: 0 };
+  if (k === 'perfil') deleteProfile(student);
+  else { ensureStudent(); A = {}; S = newStats(); sessionSecs = 0; toasts = []; saveStudent(); }
+}
 function toMenu() { stopClock(); state = 'menu'; who.style.display = 'block'; refreshList(); }
 function canvasPoint(e) {
   const r = cv.getBoundingClientRect(), k = Math.min(r.width / W, r.height / H);
@@ -364,6 +378,7 @@ cv.addEventListener('pointerdown', async e => {
     if (hit(MIXBTN, p)) { cycleMix(); previewMix(); return; }
     if (hit(VIEWBTN, p)) { R3.toggle(); return; }
     if (hit(VIZBTN, p)) { who.style.display = 'none'; state = 'viz'; return; }
+    for (const [b, k] of [[DEV1, 'perfil'], [DEV2, 'logros']]) if (hit(b, p)) { devAction(k); return; }
     if (hit(PROFBTN, p)) { if (!student) { whoIn.focus(); return; } ensureStudent(); who.style.display = 'none'; state = 'profile'; return; }
     if (hit(CFGBTN, p)) { openConfig(); return; }
     if (hit(ACHBTN, p)) { if (!student) { whoIn.focus(); return; } ensureStudent(); who.style.display = 'none'; state = 'ach'; return; }
