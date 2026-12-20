@@ -70,6 +70,7 @@ function startLevel(i) {
   bins = parsed.map(n => ({ ...n, count: 0 }));
   notes = []; flying = []; scared = []; earlyT = 0; earlyCount = 0; lastHitT = -9; misses = 0; score = 0; popups = []; spawnT = 1; state = 'play';
   nowBeat = -1; nextOnset = 4; beatFb = 0; accelMul = 1; Msg.reset();
+  baseStyle = baseFor(L, i);
   if (L.rhythm) { if (actx) startClock(L.bpm); else beatFb = -0.3 * L.bpm / 60; }
   else if (mixMode === 'base') startClock(84, true);   // en niveles de lectura la base suena de fondo (no afecta al juego)
 }
@@ -384,7 +385,7 @@ function devAction(k) {   // solo para pruebas: pide confirmar con un segundo to
   else { ensureStudent(); A = {}; S = newStats(); sessionSecs = 0; toasts = []; saveStudent(); }
 }
 function toMenu() {
-  stopClock(); who.style.display = 'none'; refreshList();
+  stopClock(); who.style.display = 'none'; cfgName.style.display = 'none'; refreshList();
   if (!student) { const n = recentStudent(); if (n) switchStudent(n); else { openCreate(); return; } }
   state = 'menu'; Menu.focus();
 }

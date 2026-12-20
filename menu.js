@@ -111,12 +111,13 @@ const Menu = (function () {
     btn(720, 282, 190, 46, 'Poner 442', () => setA4(442), { size: 19 });
     btn(160, 366, 460, 56, '🎙 Visor de sonido', () => { who.style.display = 'none'; state = 'viz'; }, { size: 22 });
     btn(660, 366, 460, 56, '⚙ Configurar niveles', () => openConfig(), { size: 22 });
-    txt('PARA DESARROLLO', 160, 480, 16, 800, 'rgba(255,255,255,.7)', 'left');
+    btn(160, 436, 460, 44, '🔓 Desbloquear todos los niveles: ' + (unlockAll ? 'Sí' : 'No'), () => { unlockAll = !unlockAll; try { localStorage.setItem('hungry_oboe_unlock', unlockAll ? '1' : '0'); } catch (e) {} }, { on: unlockAll, size: 19 });
+    txt('PARA DESARROLLO', 160, 512, 16, 800, 'rgba(255,255,255,.7)', 'left');
     [[ 'perfil', '🛠 Borrar perfil' ], [ 'logros', '🛠 Borrar logros' ]].forEach(([k, label], i) => {
       const arm = devArm.k === k && performance.now() - devArm.t < 3000;
-      btn(160 + i * 300, 496, 280, 46, arm ? '¿Seguro? Toca otra vez' : label, () => devAction(k), { size: 18, tint: arm ? 'rgba(198,40,40,.85)' : undefined });
+      btn(160 + i * 300, 526, 280, 46, arm ? '¿Seguro? Toca otra vez' : label, () => devAction(k), { size: 18, tint: arm ? 'rgba(198,40,40,.85)' : undefined });
     });
-    txt('Teclas de prueba (sin oboe): 1, 2, 3… = notas del nivel de izquierda a derecha, Q = primera nota desafinada', 640, 600, 16, 600, 'rgba(255,255,255,.8)');
+    txt('Teclas de prueba (sin oboe): 1, 2, 3… = notas del nivel de izquierda a derecha, Q = primera nota desafinada', 640, 630, 16, 600, 'rgba(255,255,255,.8)');
   }
   function setA4(v) { A4 = Math.max(430, Math.min(450, v)); try { localStorage.setItem('hungry_oboe_a4', String(A4)); } catch (e) {} }
   // ---- Entrada ----
