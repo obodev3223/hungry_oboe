@@ -103,11 +103,12 @@ const Menu = (function () {
     txt('⚙ Opciones', 640, 78, 44, 800);
     btn(24, 22, 150, 54, '← Volver', () => { state = 'menu'; }, { size: 22 });
     const lab = (s, y) => txt(s, 160, y, 24, 700, '#fff', 'left');
-    lab('🔊 Sonido en los niveles', 160); seg(520, 134, [['metro', 'Metrónomo'], ['base', 'Base musical'], ['off', 'Sin sonido']], mixMode, k => { mixMode = k; try { localStorage.setItem('hungry_oboe_mix', k); } catch (e) {} previewMix(); });
-    lab('🧊 Vista 3D', 236); seg(520, 208, [['0', 'No'], ['1', R3.failed() ? 'No disponible' : 'Sí']], view3d ? '1' : '0', k => { if ((k === '1') !== view3d) R3.toggle(); });
+    lab('🔊 Fondo', 160); seg(400, 134, [['metro', 'Metrónomo'], ['base', 'Base musical'], ['off', 'Sin sonido']], mixMode, k => { mixMode = k; try { localStorage.setItem('hungry_oboe_mix', k); } catch (e) {} previewMix(); });
+    txt('Efectos', 950, 160, 22, 700, '#fff', 'left'); btn(1040, 134, 100, 46, sfxOn ? 'Sí' : 'No', () => { setSfx(!sfxOn); SFX.hit(); }, { on: sfxOn, size: 19 });
+    lab('🧊 Vista 3D', 236); seg(400, 208, [['0', 'No'], ['1', R3.failed() ? 'No disponible' : 'Sí']], view3d ? '1' : '0', k => { if ((k === '1') !== view3d) R3.toggle(); });
     lab('🎵 Afinación: La =', 310);
-    btn(520, 282, 56, 46, '−', () => setA4(A4 - 1), { size: 26 }); txt(A4 + ' Hz', 668, 314, 26, 800); btn(760, 282, 56, 46, '+', () => setA4(A4 + 1), { size: 26 });
-    btn(840, 282, 190, 46, 'Poner 442', () => setA4(442), { size: 19 });
+    btn(400, 282, 56, 46, '−', () => setA4(A4 - 1), { size: 26 }); txt(A4 + ' Hz', 548, 314, 26, 800); btn(640, 282, 56, 46, '+', () => setA4(A4 + 1), { size: 26 });
+    btn(720, 282, 190, 46, 'Poner 442', () => setA4(442), { size: 19 });
     btn(160, 366, 460, 56, '🎙 Visor de sonido', () => { who.style.display = 'none'; state = 'viz'; }, { size: 22 });
     btn(660, 366, 460, 56, '⚙ Configurar niveles', () => openConfig(), { size: 22 });
     txt('PARA DESARROLLO', 160, 480, 16, 800, 'rgba(255,255,255,.7)', 'left');
@@ -130,10 +131,10 @@ const Menu = (function () {
   }
   function up(p) {
     if (!drag) return; const d = drag; drag = null;
-    if (pressed) { const b = pressed; pressed = null; if (hit(b, p)) b.fn(); return; }
+    if (pressed) { const b = pressed; pressed = null; if (hit(b, p)) { SFX.tick(); b.fn(); } return; }
     if (state !== 'menu' || d.moved) return;
     let best = null; for (const q of pads) if (Math.hypot(p.x - q.x, (p.y - q.y) * 1.6) < q.r * 1.05 && (!best || Math.abs(q.i - sel) < Math.abs(best.i - sel))) best = q;
-    if (best) { if (best.i === sel) play(best.i); else go(best.i); }
+    if (best) { SFX.tick(); if (best.i === sel) play(best.i); else go(best.i); }
   }
   function key(e) {
     if (state !== 'menu') return;
