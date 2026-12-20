@@ -132,7 +132,7 @@ function updateRhythm(dt) {
   }
   notes = notes.filter(n => !n.done); checkLose();
   for (const f of flying) f.t += dt / 0.7;
-  for (const f of flying.filter(f => f.t >= 1)) { f.bin.count++; FX.burst(binX(bins.indexOf(f.bin)), BIN_Y + 10, 14); }
+  for (const f of flying.filter(f => f.t >= 1)) { f.bin.count++; f.bin.landT = t; FX.burst(binX(bins.indexOf(f.bin)), BIN_Y + 10, 14); }
   flying = flying.filter(f => f.t < 1);
   if (state === 'play' && bins.every(b => b.count >= L.perNote)) { state = 'win'; FX.confetti(W); stopClock(); saveResult(levelIdx, starsFor(misses), score); onLevelEnd(); }
   for (const q of popups) q.t += dt; popups = popups.filter(q => q.t < 1);
@@ -165,7 +165,7 @@ function update(dt) {
   }
   notes = notes.filter(n => !n.done); checkLose();
   for (const f of flying) f.t += dt / 0.7;
-  for (const f of flying.filter(f => f.t >= 1)) { f.bin.count++; FX.burst(binX(bins.indexOf(f.bin)), BIN_Y + 10, 14); }
+  for (const f of flying.filter(f => f.t >= 1)) { f.bin.count++; f.bin.landT = t; FX.burst(binX(bins.indexOf(f.bin)), BIN_Y + 10, 14); }
   flying = flying.filter(f => f.t < 1);
   if (state === 'play' && bins.every(b => b.count >= L.perNote)) { state = 'win'; FX.confetti(W); stopClock(); saveResult(levelIdx, starsFor(misses), score); onLevelEnd(); }
   for (const q of popups) q.t += dt; popups = popups.filter(q => q.t < 1);
@@ -216,11 +216,17 @@ function drawDuck(x, y, sc, dir, glow, flap) {
   g.fillStyle = '#ffb300'; g.beginPath(); g.ellipse(-3, 3 - Math.sin(flap) * 7, 15, 8, -0.5 + Math.sin(flap) * 0.5, 0, 7); g.fill();   // ala
   g.restore();
 }
+const cl01 = v => Math.max(0, Math.min(1, v)), ease = k => k * k * (3 - 2 * k);
 function drawDucks() {
   for (const n of notes) {
-    if (n.x < STAFF_X0 + 60 || n.x > STAFF_X1) continue;
+    if (!n.dk) n.dk = { ph: Math.random() * 6.28, amp: 4 + Math.random() * 10, f: 1.6 + Math.random() * 2.2, fl: 9 + Math.random() * 7, sc: 0.92 + Math.random() * 0.16, ph2: Math.random() * 6.28 };
+    const d = n.dk, fin = ease(cl01((W + 30 - n.x) / 150)), fout = ease(cl01((n.x - (STAFF_X0 + 20)) / 130)), a = Math.min(fin, fout);   // entrada y salida suaves
+    if (a <= 0) continue;
+    const wob = Math.sin(t * d.f + d.ph) * d.amp + Math.sin(t * d.f * 2.3 + d.ph2) * 2.5;       // vaivén propio de cada pato
+    const y = DUCK_Y + wob + (1 - fin) * -26 + (1 - fout) * -18, tilt = Math.cos(t * d.f + d.ph) * 0.1 * (d.amp / 14);
     const glow = n.good ? '#69f0ae' : n.near ? '#ffca28' : null;
-    drawDuck(n.x, DUCK_Y + Math.sin(t * 3 + n.x * 0.01) * 6, 1, -1, glow, t * 12 + n.x * 0.05);
+    g.save(); g.globalAlpha = a; g.translate(n.x, y); g.rotate(tilt); g.translate(-n.x, -y);
+    drawDuck(n.x, y, d.sc * (0.85 + 0.15 * a), -1, glow, t * d.fl + d.ph); g.restore();
   }
   for (const q of scared) {   // pato asustado: da una vuelta en el aire y se esfuma
     g.save(); g.globalAlpha = 1 - q.t / 0.9; g.translate(q.x, DUCK_Y - q.t * 90); g.rotate(-q.t * 14); g.translate(-q.x, -(DUCK_Y - q.t * 90));
@@ -238,7 +244,7 @@ function drawBins() {
     for (let k = 0; k < 2; k++) { const r = ((t * 0.4 + k * 0.5 + i * 0.2) % 1); g.globalAlpha = 1 - r; g.beginPath(); g.ellipse(x, cy, rx * (0.3 + 0.6 * r), ry * (0.3 + 0.6 * r), 0, 0, 7); g.stroke(); } g.globalAlpha = 1;
     g.strokeStyle = '#2e7d32'; g.lineWidth = 4;                                                                                         // juncos
     for (const dx of [-rx - 2, rx + 4]) for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(x + dx + k * 6, cy + 8); g.lineTo(x + dx + k * 6 + (dx < 0 ? -6 : 6), cy - 34 - k * 8); g.stroke(); }
-    for (let k = 0; k < Math.min(b.count, 8); k++) drawDuck(x - 66 + (k % 4) * 44 + Math.sin(t * 1.5 + k) * 4, cy - 8 + Math.floor(k / 4) * 20 + Math.cos(t * 1.2 + k) * 2, 0.42, k % 2 ? 1 : -1, null, t * 4 + k);   // patos nadando
+    for (let k = 0; k < Math.min(b.count, 8); k++) drawDuck(x - 66 + (k % 4) * 44 + Math.sin(t * 1.5 + k) * 4, cy - 8 + Math.floor(k / 4) * 20 + Math.cos(t * 1.2 + k) * 2, 0.42 * (k === b.count - 1 && b.landT ? Math.min(1, 0.4 + 1.9 * (t - b.landT)) + 0.25 * Math.sin(Math.min(1, (t - b.landT) / 0.4) * Math.PI) : 1), k % 2 ? 1 : -1, null, t * 4 + k);   // patos nadando
     g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = 'bold 32px system-ui'; g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 5;
     g.fillText(b.label + ' · ' + b.count + ' / ' + L.perNote, x, cy + ry + 44); g.shadowBlur = 0;
   });
@@ -288,6 +294,7 @@ function draw() {
   if (L.accel) { g.fillStyle = '#ffca28'; g.font = '20px system-ui'; g.fillText('⚡ Velocidad ×' + accelMul.toFixed(2), W - 24, 100); }
   g.fillStyle = '#ffffff22'; g.beginPath(); g.roundRect(W / 2 - 60, 12, 120, 40, 10); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '22px system-ui'; g.fillText('Menú', W / 2, 40);
   for (const n of notes) {
+    g.globalAlpha = Math.min(ease(cl01((1255 - n.x) / 70)), ease(cl01((n.x - 150) / 80)));
     const col = n.good ? '#69f0ae' : n.near ? '#ffca28' : n.failed ? '#ff8a80' : '#ffffff';
     if (L.rhythm) {   // cola con la duración y relleno según lo tocado
       const y = noteY(n.bin.step), len = n.d * PPB - 22, spb = 60 / bpmNow();
@@ -299,9 +306,10 @@ function draw() {
       g.fillStyle = '#ffffff30'; g.fillRect(n.x - 30, noteY(n.bin.step) - 100, 60, 8);
       g.fillStyle = '#69f0ae'; g.fillRect(n.x - 30, noteY(n.bin.step) - 100, 60 * Math.min(1, n.hold / L.hold), 8);
     }
+    g.globalAlpha = 1;
   }
   for (const f of flying) { // salto parabólico al contenedor
-    const i = bins.indexOf(f.bin), tx = binX(i), ty = BIN_Y + 10, k = f.t;
+    const i = bins.indexOf(f.bin), tx = binX(i), ty = BIN_Y + 10, k = ease(Math.min(1, f.t));
     const x = f.x0 + (tx - f.x0) * k, y = f.y0 + (ty - f.y0) * k - Math.sin(Math.PI * k) * 120;
     FX.trail(x, y, '#fff59d'); if (!R3.on()) drawDuck(x, y, 1 - 0.4 * k, k < 0.5 ? -1 : 1, '#69f0ae', t * 20);
   }
