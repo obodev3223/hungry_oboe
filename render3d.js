@@ -53,7 +53,7 @@ const R3 = (function () {
   function sync(tt) {
     // monstruo
     const x = MONSTER_X - 640, y = 360 - (STAFF_BOTTOM - 2 * LINE_GAP) + Math.sin(tt * 5) * 4, sad = typeof chomp !== 'undefined' && chomp > 0, open = sad ? 1 : mouth;
-    monster.position.set(x, y, 0); monster.rotation.y = Math.sin(tt * 1.5) * 0.25; monster.rotation.z = Math.sin(tt * 3) * 0.04;
+    monster.visible = false; monster.position.set(x, y, 0); monster.rotation.y = Math.sin(tt * 1.5) * 0.25; monster.rotation.z = Math.sin(tt * 3) * 0.04;
     parts.body.material.color.set(sad ? 0xff7043 : 0xe91e63);
     parts.mouth.scale.set(0.8, 0.15 + open * 0.8, 0.8); parts.mouth.position.y = -8;
     parts.teeth[0].position.y = -8 + (0.15 + open * 0.8) * 34 - 4; parts.teeth[1].position.y = -8 - (0.15 + open * 0.8) * 34 + 4; parts.teeth[1].rotation.z = 0;
@@ -74,7 +74,7 @@ const R3 = (function () {
     // frutas volando
     let fi = 0;
     if (state === 'play' || state === 'win') for (const f of flying) {
-      const m = getMesh(fpool, fi++, mkFruit), tx = binX(bins.indexOf(f.bin)), ty = BIN_Y - 40, k = f.t;
+      const m = getMesh(fpool, fi++, mkFruit), tx = binX(bins.indexOf(f.bin)), ty = BIN_Y + 10, k = f.t;
       const px = f.x0 + (tx - f.x0) * k, py = f.y0 + (ty - f.y0) * k - Math.sin(Math.PI * k) * 120;
       m.visible = true; m.position.set(px - 640, 360 - py, 20 + Math.sin(Math.PI * k) * 60); m.scale.setScalar(1 - 0.2 * k);
     }
