@@ -173,8 +173,8 @@ function update(dt) {
 }
 
 // ---------- Dibujo ----------
-const binGap = () => Math.min(220, 1180 / bins.length);
-function binX(i) { return W / 2 + (i - (bins.length - 1) / 2) * binGap(); }
+const binGap = () => Math.min(220, 920 / bins.length);   // los estanques dejan libre la esquina del pato guía
+function binX(i) { return 770 + (i - (bins.length - 1) / 2) * binGap(); }
 const BIN_Y = 560, DUCK_Y = 462;   // estanques y carril de vuelo de los patos (bajo el pentagrama)
 function drawStaff() {
   g.fillStyle = 'rgba(10,20,40,.55)'; g.beginPath(); g.roundRect(STAFF_X0 - 20, STAFF_BOTTOM - 4 * LINE_GAP - 80, STAFF_X1 - STAFF_X0 + 40, 4 * LINE_GAP + 170, 24); g.fill();
@@ -238,7 +238,7 @@ function drawDucks() {
 }
 function drawBins() {
   bins.forEach((b, i) => {
-    const x = binX(i), full = b.count >= L.perNote, cy = BIN_Y + 40, rx = 95, ry = 40;
+    const x = binX(i), full = b.count >= L.perNote, cy = BIN_Y + 40, rx = Math.min(95, binGap() / 2 - 6), ry = rx * 0.42, sc = rx / 95;
     g.fillStyle = full ? '#33691e' : '#0d5a7a'; g.beginPath(); g.ellipse(x, cy + 4, rx + 9, ry + 8, 0, 0, 7); g.fill();            // orilla
     const wg = g.createLinearGradient(0, cy - ry, 0, cy + ry); wg.addColorStop(0, full ? '#aed581' : '#4fc3f7'); wg.addColorStop(1, full ? '#689f38' : '#0277bd');
     g.fillStyle = wg; g.beginPath(); g.ellipse(x, cy, rx, ry, 0, 0, 7); g.fill();                                                      // agua
@@ -246,8 +246,8 @@ function drawBins() {
     for (let k = 0; k < 2; k++) { const r = ((t * 0.4 + k * 0.5 + i * 0.2) % 1); g.globalAlpha = 1 - r; g.beginPath(); g.ellipse(x, cy, rx * (0.3 + 0.6 * r), ry * (0.3 + 0.6 * r), 0, 0, 7); g.stroke(); } g.globalAlpha = 1;
     g.strokeStyle = '#2e7d32'; g.lineWidth = 4;                                                                                         // juncos
     for (const dx of [-rx - 2, rx + 4]) for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(x + dx + k * 6, cy + 8); g.lineTo(x + dx + k * 6 + (dx < 0 ? -6 : 6), cy - 34 - k * 8); g.stroke(); }
-    for (let k = 0; k < Math.min(b.count, 8); k++) drawDuck(x - 66 + (k % 4) * 44 + Math.sin(t * 1.5 + k) * 4, cy - 8 + Math.floor(k / 4) * 20 + Math.cos(t * 1.2 + k) * 2, 0.42 * (k === b.count - 1 && b.landT ? Math.min(1, 0.4 + 1.9 * (t - b.landT)) + 0.25 * Math.sin(Math.min(1, (t - b.landT) / 0.4) * Math.PI) : 1), k % 2 ? 1 : -1, null, t * 4 + k);   // patos nadando
-    g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = 'bold 32px Nunito, system-ui, sans-serif'; g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 5;
+    for (let k = 0; k < Math.min(b.count, 8); k++) drawDuck(x - 66 * sc + (k % 4) * 44 * sc + Math.sin(t * 1.5 + k) * 4, cy - 8 + Math.floor(k / 4) * 20 * sc + Math.cos(t * 1.2 + k) * 2, 0.42 * sc * (k === b.count - 1 && b.landT ? Math.min(1, 0.4 + 1.9 * (t - b.landT)) + 0.25 * Math.sin(Math.min(1, (t - b.landT) / 0.4) * Math.PI) : 1), k % 2 ? 1 : -1, null, t * 4 + k);   // patos nadando
+    g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = 'bold ' + (binGap() < 170 ? 24 : 32) + 'px Nunito, system-ui, sans-serif'; g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 5;
     g.fillText(b.label + ' · ' + b.count + ' / ' + L.perNote, x, cy + ry + 44); g.shadowBlur = 0;
   });
 }
