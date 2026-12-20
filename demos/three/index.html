@@ -1,0 +1,74 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Demo 3 · Three.js 3D</title><link rel="stylesheet" href="../shared/base.css"></head><body>
+<div class="tag"><a href="../">← Índice</a>3 · Three.js: patos y estanques en 3D con luces · toca para probar</div>
+<script src="../lib/three.min.js"></script><script src="../shared/scene.js"></script><script src="../shared/art.js"></script><script>
+const pal = PAL.sober, S = new Scene(), D = 4.5 / Math.tan(THREE.MathUtils.degToRad(20));
+const R = new THREE.WebGLRenderer({ antialias: true }); R.setPixelRatio(Math.min(2, devicePixelRatio || 1)); R.outputColorSpace = THREE.SRGBColorSpace; document.body.appendChild(R.domElement);
+R.domElement.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)';
+const cam = new THREE.PerspectiveCamera(40, 16 / 9, .1, 100); cam.position.set(0, 0, D);
+function fit() { const w = Math.min(innerWidth, innerHeight * 16 / 9); R.setSize(w, w * 9 / 16); } fit(); addEventListener('resize', fit);
+const sc = new THREE.Scene(), W3 = (vx, vy, z = 0) => { const f = (D - z) / D; return [(vx - 800) / 100 * f, (450 - vy) / 100 * f, z]; };
+const cvTex = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.userData = { c }; return t; };
+const bgc = document.createElement('canvas'); bgc.width = 1600; bgc.height = 900; ART.background(bgc.getContext('2d'), pal); const bgT = new THREE.CanvasTexture(bgc); bgT.colorSpace = THREE.SRGBColorSpace; sc.background = bgT;
+// luces
+sc.add(new THREE.HemisphereLight(0xbcd4ff, 0x1a2f30, .9)); const sun = new THREE.DirectionalLight(0xffe9b8, 1.3); sun.position.set(6, 8, 8); sc.add(sun);
+const flash = new THREE.PointLight(0xffe9a8, 0, 8); sc.add(flash);
+// plano del pentagrama (textura transparente) y UI
+const plane = (tex, z, sx = 16, sy = 9) => { const f = (D - z) / D; const m = new THREE.Mesh(new THREE.PlaneGeometry(sx, sy), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false })); m.position.z = z; m.scale.set(f, f, 1); sc.add(m); return m; };
+const panelT = cvTex(1600, 900, c => ART.panel(c, pal)); plane(panelT, 0);
+// colinas 3D delante (paralaje)
+const hillM = new THREE.MeshStandardMaterial({ color: 0x1b3a3a, roughness: .9 }); const hill = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), hillM); hill.scale.set(14, 2.1, 3); hill.position.set(...W3(900, 1000, -1.5)); sc.add(hill);
+const hill2 = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), new THREE.MeshStandardMaterial({ color: 0x244848, roughness: .9 })); hill2.scale.set(9, 1.8, 3); hill2.position.set(...W3(200, 960, -.5)); sc.add(hill2);
+// estanques
+const ponds = SCENE.pondX.map(x => { const g = new THREE.Group(); const rim = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.55, .35, 48), new THREE.MeshStandardMaterial({ color: 0x14333a, roughness: .7 }));
+  const water = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, .1, 48), new THREE.MeshPhysicalMaterial({ color: 0x2f8aa0, roughness: .08, metalness: .1, clearcoat: 1, transparent: true, opacity: .95 })); water.position.y = .2;
+  g.add(rim, water); g.rotation.x = 1.35; g.scale.setScalar(.8); g.position.set(...W3(x, SCENE.pondY + 10, 1)); sc.add(g); const rings = [0, 1].map(() => { const r = new THREE.Mesh(new THREE.RingGeometry(.96, 1, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .4, side: THREE.DoubleSide })); r.rotation.x = Math.PI / 2; r.position.y = .27; g.add(r); return r; }); g.userData.rings = rings; return g; });
+// patos
+const mat = (c, r = .45) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
+function makeDuck(s = 1, hq = 24) { const g = new THREE.Group(), y = mat(0xe9cf8e), w = mat(0xc9a24a);
+  const body = new THREE.Mesh(new THREE.SphereGeometry(.28, hq, hq), y); body.scale.set(1.35, .9, .95); const head = new THREE.Mesh(new THREE.SphereGeometry(.17, hq, hq), y); head.position.set(.24, .22, 0);
+  const beak = new THREE.Mesh(new THREE.SphereGeometry(.09, 16, 16), mat(0xd9803a)); beak.scale.set(1.5, .55, .9); beak.position.set(.4, .19, 0);
+  const wing = new THREE.Mesh(new THREE.SphereGeometry(.17, 16, 16), w); wing.scale.set(1.1, .5, .5); wing.position.set(-.04, .04, .24); const wing2 = wing.clone(); wing2.position.z = -.24;
+  const tail = new THREE.Mesh(new THREE.ConeGeometry(.1, .24, 12), y); tail.rotation.z = 1.9; tail.position.set(-.38, .1, 0);
+  const eye = new THREE.Mesh(new THREE.SphereGeometry(.03, 10, 10), mat(0x111111, .2)); eye.position.set(.31, .27, .12); const eye2 = eye.clone(); eye2.position.z = -.12;
+  g.add(body, head, beak, wing, wing2, tail, eye, eye2); g.scale.setScalar(s); g.userData = { wing, wing2 }; return g; }
+const noteMat = new THREE.MeshStandardMaterial({ color: 0xf4efe0, emissive: 0xe8d9b0, emissiveIntensity: .8, roughness: .3 }), glowTex = cvTex(64, 64, c => { const g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,240,200,.9)'); g.addColorStop(1, 'rgba(255,240,200,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); });
+const objs = new Map(), pondDucks = ponds.map((p, i) => [0, 1, 2].map(k => { const d = makeDuck(.9); sc.add(d); d.visible = false; return d; }));
+// pato guía 3D
+const G = new THREE.Group(), gy = mat(0xe9cf8e, .35), gd = mat(0xc9a24a, .4);
+const gh = new THREE.Mesh(new THREE.SphereGeometry(1.25, 48, 48), gy), gb = new THREE.Mesh(new THREE.SphereGeometry(1.5, 32, 32), gy); gb.scale.set(1.3, .9, 1); gb.position.set(-.2, -1.9, -.2);
+const up = new THREE.Mesh(new THREE.SphereGeometry(.55, 32, 24), mat(0xd9803a, .3)); up.scale.set(1.5, .55, .95); up.position.set(1.25, -.05, .45);
+const lowJ = new THREE.Group(), low = new THREE.Mesh(new THREE.SphereGeometry(.5, 32, 24), mat(0xa65a22, .35)); low.scale.set(1.35, .4, .85); low.position.set(.7, 0, 0); lowJ.add(low); lowJ.position.set(.65, -.3, .45);
+const eyeW = new THREE.Mesh(new THREE.SphereGeometry(.3, 32, 32), mat(0xffffff, .15)); eyeW.scale.set(.8, 1.1, .5); eyeW.position.set(.55, .4, 1.05); const pup = new THREE.Mesh(new THREE.SphereGeometry(.17, 24, 24), mat(0x1a0f08, .1)); pup.position.set(.6, .38, 1.25); pup.scale.set(.9, 1.2, .5); const spark = new THREE.Mesh(new THREE.SphereGeometry(.05, 10, 10), new THREE.MeshBasicMaterial({ color: 0xffffff })); spark.position.set(.66, .5, 1.36);
+const bow1 = new THREE.Mesh(new THREE.ConeGeometry(.45, .7, 24), mat(0xa63d40, .4)), bow2 = bow1.clone(); bow1.rotation.z = -Math.PI / 2; bow1.position.set(.4, -1.45, 1.0); bow2.rotation.z = Math.PI / 2; bow2.position.set(-.4, -1.45, 1.0); const knot = new THREE.Mesh(new THREE.SphereGeometry(.17, 16, 16), mat(0x7a2226)); knot.position.set(0, -1.45, 1.0);
+const tufts = [-.3, 0, .3].map(a => { const t = new THREE.Mesh(new THREE.SphereGeometry(.14, 12, 12), gd); t.scale.set(.7, 2.4, .7); t.position.set(a * 1.2, 1.35, 0); t.rotation.z = -a; G.add(t); return t; });
+G.add(gh, gb, up, lowJ, eyeW, pup, spark, bow1, bow2, knot); G.rotation.y = .45; G.position.set(...W3(110, 860, 2.5)); G.scale.setScalar(.72); sc.add(G);
+// UI y bocadillo (texturas 2D proyectadas)
+const uiC = document.createElement('canvas'); uiC.width = 1600; uiC.height = 900; const ui = uiC.getContext('2d'), uiT = new THREE.CanvasTexture(uiC); uiT.colorSpace = THREE.SRGBColorSpace; plane(uiT, 3.2);
+// partículas
+const pool = [], live = []; const pm = new THREE.SphereGeometry(.05, 8, 8);
+function burst(vx, vy, n, col, sp = 4) { const [x, y] = W3(vx, vy, 1); for (let i = 0; i < n; i++) { const m = pool.pop() || new THREE.Mesh(pm, new THREE.MeshBasicMaterial({ color: col, transparent: true })); m.material.color.setHex(col); m.material.opacity = 1; sc.add(m); m.position.set(x, y, 1.2); const a = Math.random() * 6.28, v = (.4 + Math.random()) * sp; live.push({ m, vx: Math.cos(a) * v, vy: Math.sin(a) * v + 1, vz: Math.random() * 2, t: 0 }); } }
+R.domElement.addEventListener('pointerdown', e => { const r = R.domElement.getBoundingClientRect(); burst((e.clientX - r.left) / r.width * 1600, (e.clientY - r.top) / r.height * 900, 24, 0xfff0c0); });
+let last = performance.now(), lastMsg = '', lastCounts = '';
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now; S.update(dt); const t = S.t;
+  cam.position.x = Math.sin(t * .35) * .45; cam.position.y = Math.cos(t * .27) * .15; cam.lookAt(0, 0, 0);
+  for (const e of S.drain()) { if (e.type === 'hit') { burst(e.x, e.y, 36, 0xffe9a8, 5); flash.position.set(...W3(e.x, e.y, 2)); flash.intensity = 6; } else burst(e.x, e.y, 18, 0x9fe0ff, 3); }
+  flash.intensity *= Math.pow(.02, dt);
+  const seen = new Set(S.items);
+  for (const it of S.items) { let o = objs.get(it); if (!o) { const duck = makeDuck(1.25), note = new THREE.Mesh(new THREE.TorusGeometry(.16, .06, 16, 32), noteMat), gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); note.scale.set(1.35, .9, 1); gl.scale.set(1.1, 1.1, 1); sc.add(duck, note, gl); o = { duck, note, gl }; objs.set(it, o); }
+    const vis = it.state === 'run' && it.x < 1540; o.note.visible = o.gl.visible = vis; o.note.position.set(...W3(it.x, SCENE.noteY[it.idx], .35)); o.note.rotation.y = Math.sin(t * 2 + it.ph) * .5; o.gl.position.copy(o.note.position); o.gl.position.z = .3;
+    o.duck.position.set(...W3(it.x, it.y, 1)); o.duck.rotation.y = it.dir < 0 ? Math.PI : 0; o.duck.rotation.z = it.state === 'fly' ? .35 * Math.cos(it.ft * Math.PI) : Math.sin(t * 3 + it.ph) * .05; const fl = Math.sin(t * (it.state === 'fly' ? 35 : 4) + it.ph) * .5; o.duck.userData.wing.rotation.z = fl; o.duck.userData.wing2.rotation.z = fl; }
+  for (const [it, o] of objs) if (!seen.has(it)) { sc.remove(o.duck, o.note, o.gl); objs.delete(it); }
+  ponds.forEach((p, i) => { p.userData.rings.forEach((r, k) => { const q = (t * .35 + k * .5) % 1; r.scale.setScalar(.3 + q * .9); r.material.opacity = .5 * (1 - q); });
+    pondDucks[i].forEach((d, k) => { d.visible = k < S.counts[i]; d.position.set(...W3(SCENE.pondX[i] - 48 + k * 48, SCENE.pondY - 20 + Math.sin(t * 1.5 + k) * 3, 1.6)); d.rotation.y = k % 2 ? 0 : Math.PI; }); });
+  for (let i = live.length - 1; i >= 0; i--) { const p = live[i]; p.t += dt; p.vy -= 5 * dt; p.m.position.x += p.vx * dt; p.m.position.y += p.vy * dt; p.m.position.z += p.vz * dt; p.m.material.opacity = Math.max(0, 1 - p.t / .9); if (p.t > .9) { sc.remove(p.m); pool.push(p.m); live.splice(i, 1); } }
+  // guía
+  const talk = S.msg.t < 1.6 ? (Math.sin(S.msg.t * 18) * .5 + .5) : 0; lowJ.rotation.z = -talk * .45; up.rotation.z = talk * .06; G.position.y = W3(110, 860, 2.5)[1] + Math.sin(t * 2) * .05 + Math.sin(Math.min(S.guideBounce, .6) / .6 * Math.PI) * .25 * (S.guideBounce > 0); G.rotation.y = .45 + Math.sin(t * .8) * .08; tufts.forEach((tf, i) => tf.rotation.z = -(i - 1) * .3 + Math.sin(t * 3 + i) * .08);
+  const bl = (t % 3.4) > 3.25 ? .08 : 1; eyeW.scale.y = 1.1 * bl; pup.scale.y = 1.2 * bl;
+  // UI 2D
+  const key = S.message + '|' + S.counts + '|' + (S.msg.t < .3 ? S.msg.t : 'x');
+  if (key !== lastCounts) { lastCounts = key; ui.clearRect(0, 0, 1600, 900); ART.hud(ui, pal, S.counts.reduce((a, b) => a + b, 0) * 10); ui.fillStyle = pal.text; ui.font = `700 40px ${pal.font}`; ui.textAlign = 'center'; SCENE.pondX.forEach((x, i) => ui.fillText(`${SCENE.names[i]} · ${S.counts[i]} / 3`, x, 880)); ART.bubble(ui, S.message, 250, 640, pal, Math.min(1, S.msg.t * 5)); uiT.needsUpdate = true; }
+  R.render(sc, cam); requestAnimationFrame(frame);
+} requestAnimationFrame(frame);
+</script></body></html>
