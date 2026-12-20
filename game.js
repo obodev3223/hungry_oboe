@@ -103,6 +103,7 @@ function spawnR() {
   const open = bins.filter(b => remaining(b) > 0);
   if (!open.length) return false;
   const b = open[Math.floor(Math.random() * open.length)], d = L.figs[Math.floor(Math.random() * L.figs.length)];
+  const ahead = (W + 60 - LINE_X) / PPB; if (nowBeat >= 0 && nextOnset < nowBeat + ahead - 0.5) nextOnset = Math.ceil(nowBeat + ahead);   // si el flujo se vació (nota repetida), entra por la derecha, no en el pasado
   notes.push({ bin: b, onset: nextOnset, d, onTune: 0, resolved: false, failed: false, x: W + 60, done: false });
   nextOnset += d + (L.gap || 0); return true;
 }
@@ -146,7 +147,9 @@ function update(dt) {
   FX.update(dt); t += dt; mouth = (Math.sin(t * 8) + 1) / 2; if (chomp > 0) chomp -= dt;
   if (state !== 'play') return;
   if (L.rhythm) { updateRhythm(dt); return; }
-  spawnT -= dt; if (spawnT <= 0) { spawn(); spawnT = L.spawn / accelMul; }
+  // Flujo continuo: separación constante entre notas (en píxeles). Una nota repetida tras un fallo entra enseguida por la derecha.
+  spawnT -= dt;
+  if (spawnT <= 0 && notes.reduce((m, n) => Math.max(m, n.x), -1e9) <= W + 30 - L.speed * L.spawn) spawn();
   const p = currentPitch();
   for (const n of notes) {
     n.x -= L.speed * accelMul * dt;
@@ -334,7 +337,7 @@ function placeUI() {
   const r = cv.getBoundingClientRect(), k = Math.min(r.width / W, r.height / H), ox = r.left + (r.width - W * k) / 2, oy = r.top + (r.height - H * k) / 2;
   if (who.style.display !== 'none') { who.style.top = (oy + 84 * k) + 'px'; whoIn.style.fontSize = (22 * k) + 'px'; }
   if (cfgName.style.display !== 'none') {
-    Object.assign(cfgName.style, { left: (ox + 340 * k) + 'px', top: (oy + 150 * k) + 'px', width: (470 * k) + 'px', height: (46 * k) + 'px', fontSize: (20 * k) + 'px' });
+    Object.assign(cfgName.style, { left: (ox + 160 * k) + 'px', top: (oy + 136 * k) + 'px', width: (500 * k) + 'px', height: (46 * k) + 'px', fontSize: (20 * k) + 'px' });
   }
 }
 function frame(ts) { placeUI(); const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts; update(dt); draw(); drawToasts(dt); R3.render(t); requestAnimationFrame(frame); }

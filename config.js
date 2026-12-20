@@ -39,62 +39,69 @@ function toggleFig(f) {
   if (has && only) { cfgMsg = 'Al menos una figura.'; return; }
   l.figs = has ? l.figs.filter(x => x !== f) : l.figs.concat([f]); saveLevels();
 }
-function button(x, y, w, h, text, fn, on) {
+function button(x, y, w, h, text, fn, on, size) {
   g.fillStyle = on ? '#7c4dff' : '#3a2f66'; g.beginPath(); g.roundRect(x, y, w, h, 12); g.fill();
-  g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '22px system-ui'; g.fillText(text, x + w / 2, y + h / 2 + 8);
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = (size || 22) + 'px system-ui'; g.fillText(text, x + w / 2, y + h / 2 + 8);
   cfgBtns.push({ x, y, w, h, fn });
 }
 function stepper(label, key, min, max, step, fmt, x, y, zero) {
   const l = LEVELS[cfgIdx], v = l[key] === undefined ? min : l[key];
-  g.fillStyle = '#ddd'; g.textAlign = 'left'; g.font = '22px system-ui'; g.fillText(label, x, y + 32);
-  const bx = x + 300;
-  button(bx, y, 50, 46, '−', () => { l[key] = Math.max(min, rnd(v - step, 100)); saveLevels(); });
-  g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = 'bold 24px system-ui'; g.fillText(zero !== undefined && v === zero ? 'sin límite' : fmt(v), bx + 135, y + 32);
-  button(bx + 220, y, 50, 46, '+', () => { l[key] = Math.min(max, rnd(v + step, 100)); saveLevels(); });
+  g.fillStyle = '#ddd'; g.textAlign = 'left'; g.font = '22px system-ui'; g.fillText(label, x, y + 30);
+  const bx = x + 290;
+  button(bx, y, 50, 44, '−', () => { l[key] = Math.max(min, rnd(v - step, 100)); saveLevels(); });
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = 'bold 24px system-ui'; g.fillText(zero !== undefined && v === zero ? 'sin límite' : fmt(v), bx + 110, y + 30);
+  button(bx + 170, y, 50, 44, '+', () => { l[key] = Math.min(max, rnd(v + step, 100)); saveLevels(); });
+}
+function section(text, y) {
+  g.fillStyle = '#b9b0ff'; g.textAlign = 'left'; g.font = 'bold 18px system-ui'; g.fillText(text.toUpperCase(), 70, y);
+  g.strokeStyle = 'rgba(185,176,255,.3)'; g.lineWidth = 1; g.beginPath(); g.moveTo(70 + g.measureText(text.toUpperCase()).width + 14, y - 6); g.lineTo(1210, y - 6); g.stroke();
 }
 function drawConfig() {
-  cfgBtns = []; const l = LEVELS[cfgIdx];
-  g.fillStyle = '#fff'; g.font = 'bold 40px system-ui'; g.textAlign = 'center'; g.fillText('Configurar niveles', W / 2, 52);
-  button(20, 18, 150, 46, '← Volver', closeConfig);
-  button(W - 250, 18, 230, 46, 'Exportar / Importar', () => { ioText.value = JSON.stringify(LEVELS, null, 1); io.style.display = 'block'; cfgMsg = ''; });
-  // selector de nivel y acciones
-  button(250, 80, 50, 46, '◀', () => cfgGo(cfgIdx - 1));
-  g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = 'bold 26px system-ui'; g.fillText('Nivel ' + (cfgIdx + 1) + ' de ' + LEVELS.length, 430, 112);
-  button(560, 80, 50, 46, '▶', () => cfgGo(cfgIdx + 1));
-  button(660, 80, 160, 46, '+ Nuevo', () => newLevel());
-  button(830, 80, 140, 46, 'Copiar', () => newLevel(l));
-  button(980, 80, 130, 46, 'Borrar', delLevel);
-  g.fillStyle = '#aaa'; g.font = '18px system-ui'; g.textAlign = 'left'; g.fillText('Nombre:', 250, 180);   // el campo de texto está encima
-  // modo
-  button(830, 150, 190, 46, 'Lectura', () => setRhythm(false), !l.rhythm);
-  button(1030, 150, 150, 46, 'Ritmo', () => setRhythm(true), !!l.rhythm);
-  // notas
-  g.fillStyle = '#ddd'; g.font = '20px system-ui'; g.textAlign = 'left'; g.fillText('Notas del nivel (de 1 a 6):', 110, 232);
-  CFG_NOTES.forEach((n, i) => button(70 + i * 76, 244, 70, 46, NOTE_LABEL(n), () => toggleNote(n), l.notes.includes(n)));
-  CFG_ALT.forEach((n, i) => button(70 + i * 76, 298, 70, 46, NOTE_LABEL(n), () => toggleNote(n), l.notes.includes(n)));
-  // parámetros
-  const col1 = 110, col2 = 690; let y = 366;
-  stepper('Aciertos por nota', 'perNote', 1, 12, 1, v => v, col1, y);
-  stepper('Fallos permitidos', 'maxMisses', 0, 30, 1, v => v, col2, y, 0);
-  y += 64; stepper('Margen afinación (cents)', 'tol', 5, 50, 1, v => '±' + v, col1, y);
+  cfgBtns = []; const l = LEVELS[cfgIdx], C1 = 70, C2 = 670;
+  g.fillStyle = 'rgba(20,14,50,.78)'; g.beginPath(); g.roundRect(10, 8, W - 20, H - 16, 20); g.fill();   // fondo oscuro para que se lea sobre el cielo
+  g.fillStyle = '#fff'; g.font = 'bold 38px system-ui'; g.textAlign = 'center'; g.fillText('Configurar niveles', W / 2, 54);
+  button(30, 18, 150, 46, '← Volver', closeConfig);
+  button(W - 270, 18, 240, 46, 'Exportar / Importar', () => { ioText.value = JSON.stringify(LEVELS, null, 1); io.style.display = 'block'; cfgMsg = ''; });
+  // Nivel: selector y acciones, nombre y modo
+  button(C1, 78, 50, 46, '◀', () => cfgGo(cfgIdx - 1));
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = 'bold 26px system-ui'; g.fillText('Nivel ' + (cfgIdx + 1) + ' de ' + LEVELS.length, 250, 110);
+  button(380, 78, 50, 46, '▶', () => cfgGo(cfgIdx + 1));
+  button(480, 78, 150, 46, '+ Nuevo', () => newLevel());
+  button(640, 78, 140, 46, 'Copiar', () => newLevel(l));
+  button(790, 78, 130, 46, 'Borrar', delLevel);
+  g.fillStyle = '#ddd'; g.font = '22px system-ui'; g.textAlign = 'left'; g.fillText('Nombre', C1, 168);   // el campo de texto está encima
+  g.fillText('Modo', 700, 168);
+  button(780, 136, 170, 46, 'Lectura', () => setRhythm(false), !l.rhythm);
+  button(960, 136, 150, 46, 'Ritmo', () => setRhythm(true), !!l.rhythm);
+  // Notas
+  section('Notas del nivel (de 1 a 6)', 214);
+  CFG_NOTES.forEach((n, i) => button(C1 + i * 76, 224, 70, 44, NOTE_LABEL(n), () => toggleNote(n), l.notes.includes(n)));
+  CFG_ALT.forEach((n, i) => button(C1 + i * 76, 276, 70, 44, NOTE_LABEL(n), () => toggleNote(n), l.notes.includes(n)));
+  // Ajustes numéricos (tres filas fijas)
+  section('Ajustes', 350);
+  const r1 = 360, r2 = 414, r3 = 468;
+  stepper('Aciertos por nota', 'perNote', 1, 12, 1, v => v, C1, r1);
+  stepper('Fallos permitidos', 'maxMisses', 0, 30, 1, v => v, C2, r1, 0);
+  stepper('Margen afinación (cents)', 'tol', 5, 50, 1, v => '±' + v, C1, r2);
   if (!l.rhythm) {
-    stepper('Mantener la nota (s)', 'hold', 0.2, 2, 0.1, v => v.toFixed(1), col2, y);
-    y += 64; stepper('Velocidad', 'speed', 40, 200, 10, v => v, col1, y);
-    stepper('Segundos entre notas', 'spawn', 1.5, 6, 0.2, v => v.toFixed(1), col2, y);
+    stepper('Mantener la nota (s)', 'hold', 0.2, 2, 0.1, v => v.toFixed(1), C2, r2);
+    stepper('Velocidad', 'speed', 40, 200, 10, v => v, C1, r3);
+    stepper('Segundos entre notas', 'spawn', 1.5, 6, 0.2, v => v.toFixed(1), C2, r3);
   } else {
-    stepper('Tempo (pulsos/min)', 'bpm', 40, 120, 4, v => v, col2, y);
-    y += 64; stepper('Mínimo tocado (%)', 'cover', 0.3, 0.95, 0.05, v => Math.round(v * 100), col1, y);
-    g.fillStyle = '#ddd'; g.textAlign = 'left'; g.font = '22px system-ui'; g.fillText('Figuras', col2, y + 32);
-    button(col2 + 300, y, 120, 46, 'Negra', () => toggleFig(1), l.figs.includes(1));
-    button(col2 + 430, y, 120, 46, 'Blanca', () => toggleFig(2), l.figs.includes(2));
+    stepper('Tempo (pulsos/min)', 'bpm', 40, 120, 4, v => v, C2, r2);
+    stepper('Mínimo tocado (%)', 'cover', 0.3, 0.95, 0.05, v => Math.round(v * 100), C1, r3);
+    g.fillStyle = '#ddd'; g.textAlign = 'left'; g.font = '22px system-ui'; g.fillText('Figuras', C2, r3 + 30);
+    button(C2 + 290, r3, 105, 44, 'Negra', () => toggleFig(1), l.figs.includes(1));
+    button(C2 + 405, r3, 105, 44, 'Blanca', () => toggleFig(2), l.figs.includes(2));
   }
-  button(110, 500, 640, 46, 'Acelerar con los aciertos (+4 % cada uno, hasta ×1,6): ' + (l.accel ? 'Sí' : 'No'), () => { l.accel = !l.accel; saveLevels(); }, !!l.accel);
-  y += 64;
-  button(110, 580, 400, 46, 'Desbloquear todos los niveles: ' + (unlockAll ? 'Sí' : 'No'), () => { unlockAll = !unlockAll; try { localStorage.setItem('hungry_oboe_unlock', unlockAll ? '1' : '0'); } catch (e) {} }, unlockAll);
-  button(530, 580, 300, 46, '▶ Probar este nivel', () => { cfgName.style.display = 'none'; saveLevels(); startLevel(cfgIdx); fromConfig = true; });
-  button(850, 580, 320, 46, 'Restablecer todos', () => { LEVELS = JSON.parse(JSON.stringify(DEFAULT_LEVELS)); saveLevels(); cfgGo(0); cfgMsg = 'Niveles originales restaurados.'; });
-  g.fillStyle = '#ffca28'; g.textAlign = 'center'; g.font = '22px system-ui'; g.fillText(cfgMsg, W / 2, 660);
-  g.fillStyle = '#8d86a8'; g.font = '17px system-ui'; g.fillText('Los cambios se guardan solos en este dispositivo. Usa Exportar/Importar para pasarlos a otro iPad.', W / 2, 690);
+  button(C1, 524, 530, 44, 'Acelerar con los aciertos (+4 %, hasta ×1,6): ' + (l.accel ? 'Sí' : 'No'), () => { l.accel = !l.accel; saveLevels(); }, !!l.accel, 20);
+  button(C2, 524, 530, 44, 'Desbloquear todos los niveles: ' + (unlockAll ? 'Sí' : 'No'), () => { unlockAll = !unlockAll; try { localStorage.setItem('hungry_oboe_unlock', unlockAll ? '1' : '0'); } catch (e) {} }, unlockAll, 20);
+  // Acciones
+  section('Acciones', 600);
+  button(C1, 612, 360, 50, '▶ Probar este nivel', () => { cfgName.style.display = 'none'; saveLevels(); startLevel(cfgIdx); fromConfig = true; }, true);
+  button(C2, 612, 340, 50, 'Restablecer todos', () => { LEVELS = JSON.parse(JSON.stringify(DEFAULT_LEVELS)); saveLevels(); cfgGo(0); cfgMsg = 'Niveles originales restaurados.'; });
+  g.fillStyle = '#ffca28'; g.textAlign = 'center'; g.font = '20px system-ui'; g.fillText(cfgMsg, W / 2, 686);
+  g.fillStyle = '#9a93b8'; g.font = '16px system-ui'; g.fillText('Los cambios se guardan solos en este dispositivo. Usa Exportar/Importar para pasarlos a otro iPad.', W / 2, 706);
 }
 function configClick(p) {
   for (const b of cfgBtns) if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) { b.fn(); return; }
