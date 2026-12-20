@@ -15,6 +15,7 @@ function parse(n) {
 
 // ---------- Pentagrama ----------
 const STAFF_X0 = 150, STAFF_X1 = W - 60, LINE_GAP = 26, STAFF_BOTTOM = 330; // línea inferior = Mi4 (step 2)
+const CLEF_SIZE = 150, CLEF_DY = 10;   // clave de Sol: su espiral debe quedar centrada en la 2.ª línea
 const noteY = step => STAFF_BOTTOM - (step - 2) * LINE_GAP / 2;
 const MONSTER_X = 110, ZONE_X0 = 190, ZONE_X1 = 330;
 const LINE_X = 330, PPB = 150;   // modo ritmo: línea de toque y píxeles por pulso
@@ -174,7 +175,7 @@ function drawStaff() {
   g.fillStyle = 'rgba(10,20,40,.55)'; g.beginPath(); g.roundRect(STAFF_X0 - 20, STAFF_BOTTOM - 4 * LINE_GAP - 80, STAFF_X1 - STAFF_X0 + 40, 4 * LINE_GAP + 170, 24); g.fill();
   g.strokeStyle = '#e8e0ff'; g.lineWidth = 2;
   for (let i = 0; i < 5; i++) { const y = STAFF_BOTTOM - i * LINE_GAP; g.beginPath(); g.moveTo(STAFF_X0, y); g.lineTo(STAFF_X1, y); g.stroke(); }
-  g.fillStyle = '#e8e0ff'; g.font = 'italic 110px Georgia, serif'; g.textAlign = 'center'; g.fillText('𝄞', STAFF_X0 + 40, STAFF_BOTTOM + 10);
+  g.fillStyle = '#e8e0ff'; g.font = CLEF_SIZE + 'px Georgia, serif'; g.textAlign = 'center'; g.fillText('𝄞', STAFF_X0 + 56, STAFF_BOTTOM + CLEF_DY);
   if (L.rhythm) drawBeatGrid(); else g.fillStyle = 'rgba(105,240,174,.12)', g.fillRect(ZONE_X0, STAFF_BOTTOM - 4 * LINE_GAP - 60, ZONE_X1 - ZONE_X0, 4 * LINE_GAP + 120);
 }
 function drawBeatGrid() {
