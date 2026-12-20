@@ -71,6 +71,7 @@ function startLevel(i) {
   notes = []; flying = []; scared = []; misses = 0; score = 0; popups = []; spawnT = 1; state = 'play';
   nowBeat = -1; nextOnset = 4; beatFb = 0; accelMul = 1; Msg.reset();
   if (L.rhythm) { if (actx) startClock(L.bpm); else beatFb = -0.3 * L.bpm / 60; }
+  else if (mixMode === 'base') startClock(84, true);   // en niveles de lectura la base suena de fondo (no afecta al juego)
 }
 let accelMul = 1, scared = [];
 const ACCEL_STEP = 0.04, ACCEL_MAX = 1.6;   // +4 % por acierto, hasta ×1,6
