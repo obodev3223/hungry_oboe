@@ -46,24 +46,24 @@ const Viz = (function () {
     wave(x, y, w * 0.4, h);
     const mx = x + w * 0.42, mw = w * 0.58;
     g.fillStyle = 'rgba(8,14,30,.7)'; g.beginPath(); g.roundRect(mx, y, mw, h, 12); g.fill();
-    g.textAlign = 'left'; g.fillStyle = '#fff'; g.font = 'bold 34px system-ui';
+    g.textAlign = 'left'; g.fillStyle = '#fff'; g.font = 'bold 34px Nunito, system-ui, sans-serif';
     g.fillText(shown ? noteName(shown.midi) : '—', mx + 16, y + 38);
-    if (shown) { g.font = '16px system-ui'; g.fillStyle = '#cfd8dc'; g.fillText(Math.round(shown.hz) + ' Hz', mx + 16, y + h - 7); }
+    if (shown) { g.font = '16px Nunito, system-ui, sans-serif'; g.fillStyle = '#cfd8dc'; g.fillText(Math.round(shown.hz) + ' Hz', mx + 16, y + h - 7); }
     meter(mx + 150, y + 12, mw - 300, 26, tol);
-    g.textAlign = 'center'; g.font = '20px system-ui'; g.fillStyle = '#e0e0e0';
+    g.textAlign = 'center'; g.font = '20px Nunito, system-ui, sans-serif'; g.fillStyle = '#e0e0e0';
     const s = status();
     g.fillText(s || (shown ? (shown.cents > 0 ? '+' : '') + Math.round(shown.cents) + ' cents' + (Math.abs(shown.cents) <= tol ? ' ✓' : shown.cents > 0 ? ' · alto ↓' : ' · bajo ↑') : 'Escuchando…'), mx + mw / 2, y + h - 12);
-    g.textAlign = 'right'; g.fillStyle = '#9fb0b8'; g.font = '16px system-ui'; g.fillText('La = ' + A4 + ' Hz', mx + mw - 14, y + 24);
+    g.textAlign = 'right'; g.fillStyle = '#9fb0b8'; g.font = '16px Nunito, system-ui, sans-serif'; g.fillText('La = ' + A4 + ' Hz', mx + mw - 14, y + 24);
   }
   // Pantalla completa para depurar
   function full(tol) {
-    g.fillStyle = '#fff'; g.font = 'bold 40px system-ui'; g.textAlign = 'center'; g.fillText('🎙 Visor de sonido', W / 2, 52);
+    g.fillStyle = '#fff'; g.font = 'bold 40px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('🎙 Visor de sonido', W / 2, 52);
     wave(60, 90, W - 120, 220);
-    g.font = 'bold 150px system-ui'; g.fillStyle = shown ? '#fff' : '#78909c'; g.fillText(shown ? noteName(shown.midi) : '—', W / 2, 470);
-    g.font = '34px system-ui'; g.fillStyle = '#cfd8dc';
+    g.font = 'bold 150px Nunito, system-ui, sans-serif'; g.fillStyle = shown ? '#fff' : '#78909c'; g.fillText(shown ? noteName(shown.midi) : '—', W / 2, 470);
+    g.font = '34px Nunito, system-ui, sans-serif'; g.fillStyle = '#cfd8dc';
     g.fillText(shown ? Math.round(shown.hz * 10) / 10 + ' Hz · ' + (shown.cents > 0 ? '+' : '') + Math.round(shown.cents) + ' cents respecto a La = ' + A4 + ' Hz' : (status() || 'Escuchando…'), W / 2, 525);
     meter(240, 560, W - 480, 44, tol);
-    g.font = '20px system-ui'; g.fillStyle = '#9fb0b8'; g.textAlign = 'center';
+    g.font = '20px Nunito, system-ui, sans-serif'; g.fillStyle = '#9fb0b8'; g.textAlign = 'center';
     g.fillText('−50', 240, 636); g.fillText('0', W / 2, 636); g.fillText('+50', W - 240, 636);
     // volumen
     g.textAlign = 'left'; g.fillText('Volumen', 60, 690);

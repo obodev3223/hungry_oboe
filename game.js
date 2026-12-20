@@ -199,7 +199,7 @@ function drawNote(x, y, color, step, hollow, acc, whole) {   // whole = redonda 
     for (let s = 12; s <= step; s += 2) { const ly = noteY(s); g.beginPath(); g.moveTo(x - 20, ly); g.lineTo(x + 20, ly); g.stroke(); }
   }
   g.fillStyle = color; g.strokeStyle = color; g.lineWidth = 3; g.shadowColor = color; g.shadowBlur = 14;
-  if (acc) { g.font = 'bold 34px system-ui'; g.textAlign = 'center'; g.fillText(acc === '#' ? '♯' : '♭', x - 30, y + 11); }
+  if (acc) { g.font = 'bold 34px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(acc === '#' ? '♯' : '♭', x - 30, y + 11); }
   if (whole) { if (!R3.on()) { g.beginPath(); g.ellipse(x, y, 18, 12, 0, 0, 7); g.fill(); g.shadowBlur = 0; g.fillStyle = '#244a6b'; g.beginPath(); g.ellipse(x, y, 6, 9.5, 0.9, 0, 7); g.fill(); } g.shadowBlur = 0; return; }
   if (!R3.on()) { g.beginPath(); g.ellipse(x, y, 14, 10, -0.35, 0, 7); if (hollow) { g.lineWidth = 4; g.stroke(); g.fillStyle = '#1b1238'; g.beginPath(); g.ellipse(x, y, 8, 5, -0.35, 0, 7); g.fill(); } else g.fill(); }
   g.shadowBlur = 0; g.lineWidth = 3; g.beginPath(); const up = step !== undefined && step < 6; // plica
@@ -233,7 +233,7 @@ function drawDucks() {
   for (const q of scared) {   // pato asustado: da una vuelta en el aire y se esfuma
     g.save(); g.globalAlpha = 1 - q.t / 0.9; g.translate(q.x, DUCK_Y - q.t * 90); g.rotate(-q.t * 14); g.translate(-q.x, -(DUCK_Y - q.t * 90));
     drawDuck(q.x, DUCK_Y - q.t * 90, 1, -1, null, t * 30); g.restore();
-    g.globalAlpha = 1 - q.t / 0.9; g.fillStyle = '#fff'; g.font = 'bold 26px system-ui'; g.textAlign = 'center'; g.fillText('¡cuac!', q.x + 10, DUCK_Y - 40 - q.t * 40); g.globalAlpha = 1;
+    g.globalAlpha = 1 - q.t / 0.9; g.fillStyle = '#fff'; g.font = 'bold 26px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('¡cuac!', q.x + 10, DUCK_Y - 40 - q.t * 40); g.globalAlpha = 1;
   }
 }
 function drawBins() {
@@ -247,7 +247,7 @@ function drawBins() {
     g.strokeStyle = '#2e7d32'; g.lineWidth = 4;                                                                                         // juncos
     for (const dx of [-rx - 2, rx + 4]) for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(x + dx + k * 6, cy + 8); g.lineTo(x + dx + k * 6 + (dx < 0 ? -6 : 6), cy - 34 - k * 8); g.stroke(); }
     for (let k = 0; k < Math.min(b.count, 8); k++) drawDuck(x - 66 + (k % 4) * 44 + Math.sin(t * 1.5 + k) * 4, cy - 8 + Math.floor(k / 4) * 20 + Math.cos(t * 1.2 + k) * 2, 0.42 * (k === b.count - 1 && b.landT ? Math.min(1, 0.4 + 1.9 * (t - b.landT)) + 0.25 * Math.sin(Math.min(1, (t - b.landT) / 0.4) * Math.PI) : 1), k % 2 ? 1 : -1, null, t * 4 + k);   // patos nadando
-    g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = 'bold 32px system-ui'; g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 5;
+    g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = 'bold 32px Nunito, system-ui, sans-serif'; g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 5;
     g.fillText(b.label + ' · ' + b.count + ' / ' + L.perNote, x, cy + ry + 44); g.shadowBlur = 0;
   });
 }
@@ -259,42 +259,42 @@ function draw() {
   if (state === 'ach') { drawAch(); drawVersion(); return; }
   if (state === 'create') { drawCreate(); drawVersion(); return; }
   if (state === 'profile') { if (!student) { toMenu(); return; } drawProfile(); drawVersion(); return; }
-  if (state === 'viz') { Viz.full(20); g.fillStyle = '#3a2f66'; g.beginPath(); g.roundRect(VIZBACK.x, VIZBACK.y, VIZBACK.w, VIZBACK.h, 12); g.fill(); g.fillStyle = '#fff'; g.font = '22px system-ui'; g.textAlign = 'center'; g.fillText('← Volver', VIZBACK.x + VIZBACK.w / 2, VIZBACK.y + 31); drawVersion(); return; }
+  if (state === 'viz') { Viz.full(20); g.fillStyle = '#3a2f66'; g.beginPath(); g.roundRect(VIZBACK.x, VIZBACK.y, VIZBACK.w, VIZBACK.h, 12); g.fill(); g.fillStyle = '#fff'; g.font = '22px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('← Volver', VIZBACK.x + VIZBACK.w / 2, VIZBACK.y + 31); drawVersion(); return; }
   if (state === 'menu') {
-    g.fillStyle = '#fff'; g.font = 'bold 64px system-ui'; g.fillText('🎵 Hungry Oboe', W / 2, 70);
-    g.font = '26px system-ui'; g.fillText(student ? 'Hola, ' + avatarOf(student).e + ' ' + student + (S && loadedFor === student ? ' · ' + titleFor(achCount())[2] + ' ' + titleFor(achCount())[1] + ' · 🏆 ' + achCount() + '/' + ACH.length : '') + '. Elige un nivel' : 'Crea tu perfil para empezar', W / 2, 185);
+    g.fillStyle = '#fff'; g.font = 'bold 64px Nunito, system-ui, sans-serif'; g.fillText('🎵 Hungry Oboe', W / 2, 70);
+    g.font = '26px Nunito, system-ui, sans-serif'; g.fillText(student ? 'Hola, ' + avatarOf(student).e + ' ' + student + (S && loadedFor === student ? ' · ' + titleFor(achCount())[2] + ' ' + titleFor(achCount())[1] + ' · 🏆 ' + achCount() + '/' + ACH.length : '') + '. Elige un nivel' : 'Crea tu perfil para empezar', W / 2, 185);
     const pr = progress();
     LEVELS.forEach((lv, i) => {
       const r = levelBtn(i), ok = unlocked(i), res = pr[i];
       g.fillStyle = ok ? '#7c4dff' : '#3a3358'; g.beginPath(); g.roundRect(r.x, r.y, r.w, r.h, 18); g.fill();
       g.fillStyle = ok ? '#fff' : '#8d86a8'; g.textAlign = 'center';
-      g.font = 'bold 30px system-ui'; g.fillText((ok ? '' : '🔒 ') + 'Nivel ' + (i + 1), r.x + r.w / 2, r.y + 42);
-      g.font = '20px system-ui'; g.fillText(lv.name, r.x + r.w / 2, r.y + 72);
-      if (res) { g.font = '24px system-ui'; g.fillText('⭐'.repeat(res.stars) + '☆'.repeat(3 - res.stars) + '  ' + res.best + ' pts', r.x + r.w / 2, r.y + 106); }
+      g.font = 'bold 30px Nunito, system-ui, sans-serif'; g.fillText((ok ? '' : '🔒 ') + 'Nivel ' + (i + 1), r.x + r.w / 2, r.y + 42);
+      g.font = '20px Nunito, system-ui, sans-serif'; g.fillText(lv.name, r.x + r.w / 2, r.y + 72);
+      if (res) { g.font = '24px Nunito, system-ui, sans-serif'; g.fillText('⭐'.repeat(res.stars) + '☆'.repeat(3 - res.stars) + '  ' + res.best + ' pts', r.x + r.w / 2, r.y + 106); }
     });
-    g.fillStyle = '#3a2f66'; g.beginPath(); g.roundRect(MIXBTN.x, MIXBTN.y, MIXBTN.w, MIXBTN.h, 14); g.fill(); g.fillStyle = '#fff'; g.font = '24px system-ui'; g.textAlign = 'center'; g.fillText('🔊 Sonido: ' + MIX_NAMES[mixMode], MIXBTN.x + MIXBTN.w / 2, MIXBTN.y + 34);
+    g.fillStyle = '#3a2f66'; g.beginPath(); g.roundRect(MIXBTN.x, MIXBTN.y, MIXBTN.w, MIXBTN.h, 14); g.fill(); g.fillStyle = '#fff'; g.font = '24px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('🔊 Sonido: ' + MIX_NAMES[mixMode], MIXBTN.x + MIXBTN.w / 2, MIXBTN.y + 34);
     g.fillStyle = '#3a2f66'; g.beginPath(); g.roundRect(ACHBTN.x, ACHBTN.y, ACHBTN.w, ACHBTN.h, 14); g.fill(); g.fillStyle = '#fff'; g.fillText('🏆 Logros', ACHBTN.x + ACHBTN.w / 2, ACHBTN.y + 34);
     g.fillStyle = '#3a2f66'; g.beginPath(); g.roundRect(CFGBTN.x, CFGBTN.y, CFGBTN.w, CFGBTN.h, 14); g.fill(); g.fillStyle = '#fff'; g.fillText('⚙ Configurar niveles', CFGBTN.x + CFGBTN.w / 2, CFGBTN.y + 34);
     // Botones de desarrollo (discretos): borrar el perfil actual / borrar logros y estadísticas. Se confirman con un segundo toque.
     [[DEV1, 'perfil', '🛠 Borrar perfil'], [DEV2, 'logros', '🛠 Borrar logros']].forEach(([b, k, txt]) => {
       const arm = devArm.k === k && performance.now() - devArm.t < 3000;
       g.globalAlpha = 0.75; g.fillStyle = arm ? '#c62828' : '#2a2455'; g.beginPath(); g.roundRect(b.x, b.y, b.w, b.h, 8); g.fill();
-      g.fillStyle = '#fff'; g.font = '14px system-ui'; g.textAlign = 'center'; g.fillText(arm ? '¿Seguro? Otra vez' : txt, b.x + b.w / 2, b.y + 20); g.globalAlpha = 1;
+      g.fillStyle = '#fff'; g.font = '14px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(arm ? '¿Seguro? Otra vez' : txt, b.x + b.w / 2, b.y + 20); g.globalAlpha = 1;
     });
-    g.fillStyle = '#3a2f66'; g.beginPath(); g.roundRect(PROFBTN.x, PROFBTN.y, PROFBTN.w, PROFBTN.h, 12); g.fill(); g.fillStyle = '#fff'; g.font = '22px system-ui'; g.textAlign = 'center'; g.fillText('👤 Perfil', PROFBTN.x + PROFBTN.w / 2, PROFBTN.y + 28);
-    g.fillStyle = '#3a2f66'; g.beginPath(); g.roundRect(VIEWBTN.x, VIEWBTN.y, VIEWBTN.w, VIEWBTN.h, 12); g.fill(); g.fillStyle = '#fff'; g.font = '22px system-ui'; g.textAlign = 'center'; g.fillText('🧊 Vista 3D: ' + (view3d ? (R3.failed() ? 'no disponible' : 'sí') : 'no'), VIEWBTN.x + VIEWBTN.w / 2, VIEWBTN.y + 28);
-    g.fillStyle = '#3a2f66'; g.beginPath(); g.roundRect(VIZBTN.x, VIZBTN.y, VIZBTN.w, VIZBTN.h, 12); g.fill(); g.fillStyle = '#fff'; g.font = '22px system-ui'; g.textAlign = 'center'; g.fillText('🎙 Visor de sonido', VIZBTN.x + VIZBTN.w / 2, VIZBTN.y + 28);
-    g.font = '16px system-ui'; g.fillStyle = '#aaa'; g.textAlign = 'center';
+    g.fillStyle = '#3a2f66'; g.beginPath(); g.roundRect(PROFBTN.x, PROFBTN.y, PROFBTN.w, PROFBTN.h, 12); g.fill(); g.fillStyle = '#fff'; g.font = '22px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('👤 Perfil', PROFBTN.x + PROFBTN.w / 2, PROFBTN.y + 28);
+    g.fillStyle = '#3a2f66'; g.beginPath(); g.roundRect(VIEWBTN.x, VIEWBTN.y, VIEWBTN.w, VIEWBTN.h, 12); g.fill(); g.fillStyle = '#fff'; g.font = '22px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('🧊 Vista 3D: ' + (view3d ? (R3.failed() ? 'no disponible' : 'sí') : 'no'), VIEWBTN.x + VIEWBTN.w / 2, VIEWBTN.y + 28);
+    g.fillStyle = '#3a2f66'; g.beginPath(); g.roundRect(VIZBTN.x, VIZBTN.y, VIZBTN.w, VIZBTN.h, 12); g.fill(); g.fillStyle = '#fff'; g.font = '22px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('🎙 Visor de sonido', VIZBTN.x + VIZBTN.w / 2, VIZBTN.y + 28);
+    g.font = '16px Nunito, system-ui, sans-serif'; g.fillStyle = '#aaa'; g.textAlign = 'center';
     g.fillText('Teclas de prueba (sin oboe): 1, 2, 3… = notas del nivel de izquierda a derecha, Q = primera nota desafinada', W / 2, 716);
     drawVersion();
     return;
   }
   drawStaff(); drawDucks(); drawBins();
-  g.fillStyle = '#fff'; g.font = '26px system-ui'; g.textAlign = 'left'; g.fillText('Nivel ' + (levelIdx + 1) + ' · ' + L.name, 24, 40);
+  g.fillStyle = '#fff'; g.font = '26px Nunito, system-ui, sans-serif'; g.textAlign = 'left'; g.fillText('Nivel ' + (levelIdx + 1) + ' · ' + L.name, 24, 40);
   g.textAlign = 'right'; g.fillText('Puntos: ' + score, W - 24, 40);
-  { const lv = L.lives ? Math.max(0, L.lives - misses) : -1; g.font = '24px system-ui'; g.fillStyle = lv >= 0 && lv <= 2 ? '#ff5252' : '#ff8a80'; g.fillText(lv < 0 ? '❤ ∞' : '❤'.repeat(Math.min(lv, 10)) + (lv > 10 ? ' ×' + lv : ''), W - 24, 70); g.font = '26px system-ui'; }
-  if (L.accel) { g.fillStyle = '#ffca28'; g.font = '20px system-ui'; g.fillText('⚡ Velocidad ×' + accelMul.toFixed(2), W - 24, 100); }
-  g.fillStyle = '#ffffff22'; g.beginPath(); g.roundRect(W / 2 - 60, 12, 120, 40, 10); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '22px system-ui'; g.fillText('Menú', W / 2, 40);
+  { const lv = L.lives ? Math.max(0, L.lives - misses) : -1; g.font = '24px Nunito, system-ui, sans-serif'; g.fillStyle = lv >= 0 && lv <= 2 ? '#ff5252' : '#ff8a80'; g.fillText(lv < 0 ? '❤ ∞' : '❤'.repeat(Math.min(lv, 10)) + (lv > 10 ? ' ×' + lv : ''), W - 24, 70); g.font = '26px Nunito, system-ui, sans-serif'; }
+  if (L.accel) { g.fillStyle = '#ffca28'; g.font = '20px Nunito, system-ui, sans-serif'; g.fillText('⚡ Velocidad ×' + accelMul.toFixed(2), W - 24, 100); }
+  g.fillStyle = '#ffffff22'; g.beginPath(); g.roundRect(W / 2 - 60, 12, 120, 40, 10); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '22px Nunito, system-ui, sans-serif'; g.fillText('Menú', W / 2, 40);
   for (const n of notes) {
     g.globalAlpha = Math.min(ease(cl01((1255 - n.x) / 70)), ease(cl01((n.x - 150) / 80)));
     const col = n.good ? '#69f0ae' : n.near ? '#ffca28' : n.failed ? '#ff8a80' : '#ffffff';
@@ -315,21 +315,21 @@ function draw() {
     const x = f.x0 + (tx - f.x0) * k, y = f.y0 + (ty - f.y0) * k - Math.sin(Math.PI * k) * 120;
     FX.trail(x, y, '#fff59d'); if (!R3.on()) drawDuck(x, y, 1 - 0.4 * k, k < 0.5 ? -1 : 1, '#69f0ae', t * 20);
   }
-  if (L.rhythm && nowBeat >= 0 && nowBeat < 4) { g.fillStyle = '#ffca28'; g.font = 'bold 120px system-ui'; g.textAlign = 'center'; g.fillText(String(Math.floor(nowBeat) + 1), W / 2, 200); }
-  for (const q of popups) { g.globalAlpha = 1 - q.t; g.fillStyle = '#69f0ae'; g.font = 'bold 30px system-ui'; g.textAlign = 'center'; g.fillText('+' + q.pts, q.x, q.y - 40 * q.t); g.globalAlpha = 1; }
+  if (L.rhythm && nowBeat >= 0 && nowBeat < 4) { g.fillStyle = '#ffca28'; g.font = 'bold 120px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(String(Math.floor(nowBeat) + 1), W / 2, 200); }
+  for (const q of popups) { g.globalAlpha = 1 - q.t; g.fillStyle = '#69f0ae'; g.font = 'bold 30px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('+' + q.pts, q.x, q.y - 40 * q.t); g.globalAlpha = 1; }
   Viz.strip(150, 64, STAFF_X1 - STAFF_X0 - 20, 66, L.tol);
   if (state === 'lose') {
     g.fillStyle = 'rgba(0,0,0,.7)'; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; g.textAlign = 'center';
-    g.font = 'bold 60px system-ui'; g.fillText('¡Te has quedado sin vidas!', W / 2, 270);
-    g.font = '34px system-ui'; g.fillText('💔 Puntos: ' + score, W / 2, 350);
+    g.font = 'bold 60px Nunito, system-ui, sans-serif'; g.fillText('¡Te has quedado sin vidas!', W / 2, 270);
+    g.font = '34px Nunito, system-ui, sans-serif'; g.fillText('💔 Puntos: ' + score, W / 2, 350);
     drawEndButtons();
   }
   if (state === 'win') {
     g.fillStyle = 'rgba(0,0,0,.65)'; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; g.textAlign = 'center';
-    g.font = 'bold 72px system-ui'; g.fillText('¡Nivel completado!', W / 2, 240);
-    const stars = starsFor(misses); g.font = '80px system-ui'; g.fillText('⭐'.repeat(stars) + '☆'.repeat(3 - stars), W / 2, 340);
-    g.font = '30px system-ui'; g.fillText('Puntos: ' + score + ' · Récord: ' + Math.max(score, winBest) + (score > winBest ? '  🎉 ¡Nuevo récord!' : '') + ' · Vidas perdidas: ' + misses, W / 2, 410);
-    g.font = '24px system-ui'; g.fillStyle = '#ffe082'; g.fillText('¿Quieres repetirlo para conseguir más puntos?', W / 2, 460);
+    g.font = 'bold 72px Nunito, system-ui, sans-serif'; g.fillText('¡Nivel completado!', W / 2, 240);
+    const stars = starsFor(misses); g.font = '80px Nunito, system-ui, sans-serif'; g.fillText('⭐'.repeat(stars) + '☆'.repeat(3 - stars), W / 2, 340);
+    g.font = '30px Nunito, system-ui, sans-serif'; g.fillText('Puntos: ' + score + ' · Récord: ' + Math.max(score, winBest) + (score > winBest ? '  🎉 ¡Nuevo récord!' : '') + ' · Vidas perdidas: ' + misses, W / 2, 410);
+    g.font = '24px Nunito, system-ui, sans-serif'; g.fillStyle = '#ffe082'; g.fillText('¿Quieres repetirlo para conseguir más puntos?', W / 2, 460);
     drawEndButtons();
   }
   if (state === 'play') Msg.draw(frameDt);
@@ -348,7 +348,7 @@ function endButtons() {
   return list.map((b, i) => Object.assign(b, { x: x0 + i * (w + gap), y, w, h }));
 }
 function drawEndButtons() {
-  for (const b of endButtons()) { g.fillStyle = b.col; g.beginPath(); g.roundRect(b.x, b.y, b.w, b.h, 16); g.fill(); g.fillStyle = '#fff'; g.font = 'bold 28px system-ui'; g.textAlign = 'center'; g.fillText(b.t, b.x + b.w / 2, b.y + 45); }
+  for (const b of endButtons()) { g.fillStyle = b.col; g.beginPath(); g.roundRect(b.x, b.y, b.w, b.h, 16); g.fill(); g.fillStyle = '#fff'; g.font = 'bold 28px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(b.t, b.x + b.w / 2, b.y + 45); }
 }
 function endClick(p) { for (const b of endButtons()) if (hit(b, p)) { b.fn(); return; } }
 function drawBackground() {
@@ -363,7 +363,7 @@ function drawBackground() {
   g.fillStyle = '#2e7d32'; g.beginPath(); g.moveTo(0, 580); for (let xx = 0; xx <= W; xx += 40) g.lineTo(xx, 565 + Math.sin(xx / 110 + 1) * 20); g.lineTo(W, H); g.lineTo(0, H); g.fill();
   for (let k = 0; k < 14; k++) { const fx = (k * 97 + 40) % W, fy = 690 + (k * 37) % 25, c = ['#ff80ab', '#ffeb3b', '#ff9800', '#b388ff'][k % 4]; g.fillStyle = c; for (let p = 0; p < 5; p++) { g.beginPath(); g.arc(fx + Math.cos(p * 1.256) * 6, fy + Math.sin(p * 1.256) * 6, 4, 0, 7); g.fill(); } g.fillStyle = '#fff59d'; g.beginPath(); g.arc(fx, fy, 3, 0, 7); g.fill(); }
 }
-function drawVersion() { g.font = '16px system-ui'; g.fillStyle = '#9a93b8'; g.textAlign = 'right'; g.fillText('v' + VERSION, W - 12, H - 10); }
+function drawVersion() { g.font = '16px Nunito, system-ui, sans-serif'; g.fillStyle = '#9a93b8'; g.textAlign = 'right'; g.fillText('v' + VERSION, W - 12, H - 10); }
 
 // ---------- Bucle y entrada táctil ----------
 // Coloca los campos de texto HTML sobre el canvas respetando el escalado y las bandas negras
