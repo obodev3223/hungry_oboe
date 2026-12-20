@@ -12,43 +12,54 @@ const Msg = (function () {
     if (cur && cur.t < cur.dur * 0.6 && cur.prio > prio) return;   // no pisa un mensaje más importante que aún se está viendo
     cur = { text, color, prio, t: 0, dur: dur || 2.0 }; mood = md || 'happy'; moodT = 0;
   }
-  // ---- Dibujo del pato guía ----
+  // ---- Dibujo del pato guía (solo asoma la cabeza, vista de tres cuartos mirando a la derecha) ----
   function guide(x, y, s, md, tt) {
     const cheer = md === 'cheer', sur = md === 'surprised', oops = md === 'oops', hap = md === 'happy' || cheer;
-    const hop = cheer ? -Math.abs(Math.sin(tt * 9)) * 14 : sur ? -Math.max(0, 1 - moodT * 5) * 12 : Math.sin(tt * 2.2) * 2.5;
-    g.save(); g.translate(x, y + hop); g.scale(s, s); g.rotate(-0.12); if (oops) g.rotate(-0.04 + Math.sin(tt * 3) * 0.02);
-    g.shadowColor = 'rgba(0,30,60,.35)'; g.shadowBlur = 12; g.shadowOffsetY = 6;
-    g.fillStyle = '#ffd54f'; g.beginPath(); g.ellipse(0, 8, 36, 25, 0, 0, 7); g.fill();                                 // cuerpo
-    g.beginPath(); g.moveTo(-28, 0); g.quadraticCurveTo(-52, -6, -50, -22); g.quadraticCurveTo(-38, -10, -22, -8); g.fill();   // cola
-    g.shadowBlur = 0;
-    g.fillStyle = '#ffe082'; g.beginPath(); g.ellipse(2, 18, 22, 11, 0, 0, 7); g.fill();                                 // barriguita
-    g.fillStyle = '#ffd54f'; g.beginPath(); g.arc(22, -24, 21, 0, 7); g.fill();                                          // cabeza
-    g.strokeStyle = '#ffb300'; g.lineWidth = 3; g.lineCap = 'round'; for (const d of [-6, 0, 7]) { g.beginPath(); g.moveTo(20 + d, -44); g.quadraticCurveTo(22 + d * 1.6, -54, 17 + d * 2.2, -56 - Math.abs(d)); g.stroke(); }   // mechón
-    // pico (se abre al hablar)
-    const talking = cur && cur.t < cur.dur * 0.85, ob = sur ? 14 : cheer ? 10 : talking ? 4 + Math.abs(Math.sin(tt * 14)) * 6 : hap ? 3 : oops ? 0 : 1;
-    g.fillStyle = '#6d2a10'; g.beginPath(); g.moveTo(38, -20); g.lineTo(64, -20); g.lineTo(60, -20 + ob); g.lineTo(38, -14 + ob * 0.6); g.closePath(); g.fill();
-    g.fillStyle = '#ff9800'; g.beginPath(); g.moveTo(36, -30); g.quadraticCurveTo(64, -32, 67, -22); g.lineTo(38, -20); g.closePath(); g.fill();            // pico de arriba
-    g.fillStyle = '#fb8c00'; g.beginPath(); g.moveTo(38, -14 + ob * 0.6); g.lineTo(60, -20 + ob); g.quadraticCurveTo(52, -10 + ob, 38, -10 + ob * 0.6); g.closePath(); g.fill();    // pico de abajo
-    if (oops) { g.strokeStyle = '#bf360c'; g.lineWidth = 3; g.beginPath(); g.arc(52, -6, 9, Math.PI * 1.15, Math.PI * 1.85); g.stroke(); }                              // boquita triste
+    const hop = cheer ? -Math.abs(Math.sin(tt * 9)) * 12 : sur ? -Math.max(0, 1 - moodT * 5) * 14 : Math.sin(tt * 2.2) * 2;
+    const tilt = cheer ? Math.sin(tt * 9) * 0.06 : oops ? 0.08 : sur ? -0.1 : Math.sin(tt * 1.3) * 0.03;
+    g.save(); g.translate(x, y + hop); g.scale(s, s); g.rotate(-0.1 + tilt); g.lineJoin = 'round'; g.lineCap = 'round';
+    // cuello (casi todo fuera de pantalla)
+    g.fillStyle = '#f9c63a'; g.beginPath(); g.ellipse(-14, 78, 58, 50, 0, 0, 7); g.fill();
+    // cabeza
+    g.shadowColor = 'rgba(0,30,60,.3)'; g.shadowBlur = 16; g.shadowOffsetY = 6;
+    const hg = g.createRadialGradient(-18, -24, 6, 0, 0, 64); hg.addColorStop(0, '#fff5c2'); hg.addColorStop(0.45, '#ffd54f'); hg.addColorStop(1, '#f6b40f');
+    g.fillStyle = hg; g.beginPath(); g.arc(0, 0, 60, 0, 7); g.fill(); g.shadowColor = 'transparent';
+    g.strokeStyle = 'rgba(190,120,0,.55)'; g.lineWidth = 2.5; g.stroke();
+    g.fillStyle = 'rgba(255,255,255,.45)'; g.beginPath(); g.ellipse(-24, -34, 16, 8, -0.6, 0, 7); g.fill();          // brillo
+    // mechón rizado
+    g.strokeStyle = '#f6b40f'; g.lineWidth = 6;
+    g.beginPath(); g.moveTo(-6, -58); g.bezierCurveTo(-12, -82, 14, -88, 10, -70); g.stroke();
+    g.lineWidth = 5; g.beginPath(); g.moveTo(4, -59); g.bezierCurveTo(8, -78, 28, -76, 22, -64); g.stroke();
+    // mejillas
+    g.fillStyle = hap ? 'rgba(255,120,90,.55)' : 'rgba(255,140,100,.3)'; g.beginPath(); g.ellipse(-20, 20, 12, 7, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(34, 26, 8, 5, 0, 0, 7); g.fill();
     // ojos
-    const ex = 30, ey = -32, blink = (tt % 3.6) < 0.12 && !hap && !sur;
-    if (hap && !cheer) { g.strokeStyle = '#212121'; g.lineWidth = 4; g.beginPath(); g.arc(ex, ey + 4, 7, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); }
-    else if (blink) { g.strokeStyle = '#212121'; g.lineWidth = 4; g.beginPath(); g.moveTo(ex - 7, ey); g.lineTo(ex + 7, ey); g.stroke(); }
-    else {
-      const rr = sur ? 11 : cheer ? 10 : 9; g.fillStyle = '#fff'; g.beginPath(); g.arc(ex, ey, rr, 0, 7); g.fill(); g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 1.5; g.stroke();
-      g.fillStyle = '#212121'; g.beginPath(); g.arc(ex + (sur ? 0 : 3), ey + (oops ? 4 : 0), sur ? 3 : 5, 0, 7); g.fill();
-      g.fillStyle = '#fff'; g.beginPath(); g.arc(ex + (sur ? 2 : 5), ey - 3, 2, 0, 7); g.fill();
+    const blink = (tt % 3.8) < 0.13 && !hap && !sur;
+    for (const [ex, ey, sc] of [[-12, -14, 1], [26, -12, 0.85]]) {
+      if (hap && !cheer) { g.strokeStyle = '#4e342e'; g.lineWidth = 4.5; g.beginPath(); g.arc(ex, ey + 4, 9 * sc, Math.PI * 1.12, Math.PI * 1.88); g.stroke(); continue; }
+      if (blink) { g.strokeStyle = '#4e342e'; g.lineWidth = 4; g.beginPath(); g.moveTo(ex - 9 * sc, ey + 2); g.quadraticCurveTo(ex, ey + 6, ex + 9 * sc, ey + 2); g.stroke(); continue; }
+      const rx = (sur ? 14 : 12) * sc, ry = (sur ? 17 : 15) * sc;
+      g.fillStyle = '#fff'; g.beginPath(); g.ellipse(ex, ey, rx, ry, 0, 0, 7); g.fill(); g.strokeStyle = '#6d4c41'; g.lineWidth = 2; g.stroke();
+      const px = ex + (sur ? 1 : 4) * sc, py = ey + (oops ? 5 : cheer ? -1 : 2) * sc, pr = (sur ? 5 : 8) * sc;
+      g.fillStyle = '#3e2723'; g.beginPath(); g.ellipse(px, py, pr, pr * 1.15, 0, 0, 7); g.fill();
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(px + 2.5 * sc, py - 3.5 * sc, 2.8 * sc, 0, 7); g.fill(); g.beginPath(); g.arc(px - 2 * sc, py + 3 * sc, 1.3 * sc, 0, 7); g.fill();
     }
-    g.strokeStyle = '#8d5b00'; g.lineWidth = 3.5;   // cejas
-    g.beginPath(); if (oops) { g.moveTo(ex - 10, ey - 16); g.lineTo(ex + 8, ey - 22); } else if (sur) { g.moveTo(ex - 9, ey - 21); g.lineTo(ex + 9, ey - 24); } else { g.moveTo(ex - 9, ey - 16); g.lineTo(ex + 9, ey - 17); } g.stroke();
-    if (hap) { g.fillStyle = 'rgba(255,112,67,.45)'; g.beginPath(); g.ellipse(14, -16, 7, 4.5, 0, 0, 7); g.fill(); }              // mejilla
-    if (oops) { g.fillStyle = '#4fc3f7'; g.beginPath(); g.moveTo(6, -48); g.quadraticCurveTo(0, -38, 6, -34); g.quadraticCurveTo(12, -38, 6, -48); g.fill(); }   // gota de sudor
-    // pajarita
-    g.fillStyle = '#e53935'; g.beginPath(); g.moveTo(14, -2); g.lineTo(-2, -10); g.lineTo(-2, 6); g.closePath(); g.fill(); g.beginPath(); g.moveTo(14, -2); g.lineTo(30, -10); g.lineTo(30, 6); g.closePath(); g.fill();
-    g.fillStyle = '#b71c1c'; g.beginPath(); g.arc(14, -2, 4.5, 0, 7); g.fill();
-    // ala (saluda al celebrar)
-    g.save(); g.translate(-12, 4); g.rotate(cheer ? -1.2 + Math.sin(tt * 14) * 0.35 : sur ? -0.9 : oops ? 0.3 : Math.sin(tt * 2) * 0.05);
-    g.fillStyle = '#ffb300'; g.beginPath(); g.ellipse(-2, 10, 13, 22, 0.15, 0, 7); g.fill(); g.restore();
+    // cejas
+    g.strokeStyle = '#a8740a'; g.lineWidth = 4;
+    const by = sur ? -38 : -33;
+    if (oops) { g.beginPath(); g.moveTo(-22, by + 2); g.quadraticCurveTo(-12, by - 4, -2, by - 8); g.stroke(); g.beginPath(); g.moveTo(18, by - 6); g.quadraticCurveTo(26, by - 4, 34, by + 2); g.stroke(); }
+    else { g.beginPath(); g.moveTo(-22, by); g.quadraticCurveTo(-12, by - 6, -2, by - 2); g.stroke(); g.beginPath(); g.moveTo(18, by - 1); g.quadraticCurveTo(26, by - 6, 34, by - 1); g.stroke(); }
+    // pico: se abre al hablar
+    const talking = cur && cur.t < cur.dur * 0.85, ob = sur ? 16 : cheer ? 12 : talking ? 5 + Math.abs(Math.sin(tt * 13)) * 7 : hap ? 4 : 1;
+    const bg = g.createLinearGradient(0, -4, 0, 30); bg.addColorStop(0, '#ffb74d'); bg.addColorStop(1, '#f57c00');
+    g.fillStyle = '#7b2412'; g.beginPath(); g.moveTo(40, 12); g.quadraticCurveTo(70, 12 + ob * 0.4, 88, 14 + ob * 0.5); g.quadraticCurveTo(66, 20 + ob, 42, 18 + ob * 0.7); g.closePath(); g.fill();   // boca
+    if (ob > 7) { g.fillStyle = '#ef6c7a'; g.beginPath(); g.ellipse(58, 16 + ob * 0.75, 10, 4, 0, 0, 7); g.fill(); }                                                      // lengua
+    g.fillStyle = bg; g.strokeStyle = '#e65100'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(40, 17 + ob * 0.7); g.quadraticCurveTo(66, 22 + ob, 86, 16 + ob * 0.5); g.quadraticCurveTo(72, 30 + ob, 44, 26 + ob * 0.7); g.closePath(); g.fill(); g.stroke();   // pico de abajo
+    g.beginPath(); g.moveTo(36, 2); g.bezierCurveTo(56, -8, 92, -2, 96, 10); g.quadraticCurveTo(80, 16, 40, 14); g.closePath(); g.fill(); g.stroke();                                  // pico de arriba
+    g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.ellipse(60, 0, 14, 3.5, -0.08, 0, 7); g.fill();
+    g.fillStyle = '#bf5000'; g.beginPath(); g.ellipse(68, 4, 3, 1.8, 0, 0, 7); g.fill();                                                                                    // orificio
+    if (oops) { g.fillStyle = '#4fc3f7'; g.beginPath(); g.moveTo(-46, -34); g.quadraticCurveTo(-54, -20, -46, -16); g.quadraticCurveTo(-38, -20, -46, -34); g.fill(); }           // gota de sudor
+    if (cheer) { g.fillStyle = '#fff59d'; for (const [sx, sy] of [[-58, -48], [54, -56]]) { g.save(); g.translate(sx, sy); g.rotate(tt * 3); g.beginPath(); for (let k = 0; k < 8; k++) { const rr = k % 2 ? 3 : 8, a = k * Math.PI / 4; g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } g.fill(); g.restore(); } }
     g.restore();
   }
   function wrap(s, maxW) {
@@ -58,7 +69,7 @@ const Msg = (function () {
   }
   function bubble(text, color, k, small) {   // viñeta de una línea, a la derecha de la cara del pato
     const fs = small ? 21 : 23; g.font = '800 ' + fs + 'px Nunito, system-ui, sans-serif';
-    const w = Math.min(640, g.measureText(text).width + 40), h = 46, x = 178, y = 500, tx = 186, ty = 664;
+    const w = Math.min(640, g.measureText(text).width + 40), h = 46, x = 178, y = 500, tx = 176, ty = 664;
     g.save(); g.translate(tx, ty); const pop = k < 1 ? 0.6 + 0.4 * (1 - Math.pow(1 - k, 3)) + 0.12 * Math.sin(k * Math.PI) : 1; g.scale(pop, pop); g.translate(-tx, -ty); g.globalAlpha *= Math.min(1, k * 2.5);
     g.shadowColor = 'rgba(0,30,60,.35)'; g.shadowBlur = 14; g.shadowOffsetY = 5;
     g.fillStyle = '#fff'; g.strokeStyle = color; g.lineWidth = 5; g.lineJoin = 'round';
@@ -95,7 +106,7 @@ const Msg = (function () {
     draw(dt) {
       moodT += dt; if (cur) { cur.t += dt; if (cur.t >= cur.dur) { cur = null; mood = 'idle'; } }
       const n = Viz.current(), idleNote = !cur && n;
-      guide(70, 742, 2.2, cur ? mood : idleNote ? 'idle' : 'idle', t);
+      guide(74, 672, 1.1, cur ? mood : idleNote ? 'idle' : 'idle', t);
       if (cur) {
         const k = Math.min(1, cur.t / 0.35), fade = cur.t > cur.dur - 0.3 ? Math.max(0, (cur.dur - cur.t) / 0.3) : 1;
         g.save(); g.globalAlpha = fade; bubble(cur.text, cur.color, k, false); g.restore(); bubbleK = 0; lastNote = null;
