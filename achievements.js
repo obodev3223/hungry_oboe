@@ -29,38 +29,38 @@ function weekSecs() { let s = 0; const d = new Date(); for (let i = 0; i < 7; i+
 
 const ACH = [
   // Progreso
-  { id: 'first_level', icon: '🥇', name: 'Primer paso', desc: 'Completa un nivel', t: () => levelsDone() >= 1 },
-  { id: 'three_levels', icon: '🗺️', name: 'Camino largo', desc: 'Completa 3 niveles', t: () => levelsDone() >= 3 },
+  { id: 'first_level', icon: '🥇', name: 'Primer paso', desc: 'Completa un nivel con 2 estrellas o más', t: () => Object.values(progress()).some(r => r.stars >= 2) },
+  { id: 'three_levels', icon: '🗺️', name: 'Camino largo', desc: 'Completa 4 niveles', t: () => levelsDone() >= 4 },
   { id: 'all_levels', icon: '🏔️', name: 'Cima alcanzada', desc: 'Completa todos los niveles', t: () => levelsDone() >= LEVELS.length },
   // Precisión
   { id: 'no_miss', icon: '💎', name: 'Impecable', desc: 'Completa un nivel sin fallos', t: () => S.f.noMiss },
-  { id: 'three_stars', icon: '🌟', name: 'Estrella brillante', desc: 'Consigue 3 estrellas en un nivel', t: () => Object.values(progress()).some(r => r.stars >= 3) },
-  { id: 'streak10', icon: '🔥', name: 'Racha de 10', desc: '10 notas seguidas sin fallar', t: () => S.bestStreak >= 10 },
-  { id: 'streak25', icon: '☄️', name: 'Racha de 25', desc: '25 notas seguidas sin fallar', t: () => S.bestStreak >= 25 },
+  { id: 'three_stars', icon: '🌟', name: 'Estrella brillante', desc: 'Consigue 3 estrellas en 3 niveles distintos', t: () => Object.values(progress()).filter(r => r.stars >= 3).length >= 3 },
+  { id: 'streak10', icon: '🔥', name: 'Racha de 15', desc: '15 notas seguidas sin fallar', t: () => S.bestStreak >= 15 },
+  { id: 'streak25', icon: '☄️', name: 'Racha de 40', desc: '40 notas seguidas sin fallar', t: () => S.bestStreak >= 40 },
   // Afinación
-  { id: 'perfect1', icon: '🎯', name: 'Clavada', desc: 'Una nota con menos de 5 cents de desviación', t: () => S.perfect >= 1 },
-  { id: 'perfect25', icon: '🔔', name: 'Afinación de cristal', desc: '25 notas clavadas', t: () => S.perfect >= 25 },
+  { id: 'perfect1', icon: '🎯', name: 'Clavada', desc: '10 notas con menos de 5 cents de desviación', t: () => S.perfect >= 10 },
+  { id: 'perfect25', icon: '🔔', name: 'Afinación de cristal', desc: '100 notas clavadas (menos de 5 cents)', t: () => S.perfect >= 100 },
   { id: 'tight_level', icon: '👂', name: 'Oído fino', desc: 'Nivel completado con margen de ±20 cents', t: () => S.f.tight },
-  { id: 'hits100', icon: '💯', name: 'Cien notas', desc: 'Acierta 100 notas en total', t: () => S.hits >= 100 },
-  { id: 'hits500', icon: '🎼', name: 'Quinientas notas', desc: 'Acierta 500 notas en total', t: () => S.hits >= 500 },
+  { id: 'hits100', icon: '💯', name: 'Muchas notas', desc: 'Acierta 250 notas en total', t: () => S.hits >= 250 },
+  { id: 'hits500', icon: '🎼', name: 'Mil notas', desc: 'Acierta 1000 notas en total', t: () => S.hits >= 1000 },
   // Rapidez
-  { id: 'fast1', icon: '⚡', name: 'Rayo', desc: 'Acierta una nota nada más llegar a la zona', t: () => S.fast >= 1 },
-  { id: 'fast15', icon: '🌩️', name: 'Relámpago', desc: '15 notas acertadas muy rápido', t: () => S.fast >= 15 },
+  { id: 'fast1', icon: '⚡', name: 'Rayo', desc: '10 notas acertadas nada más llegar a la zona', t: () => S.fast >= 10 },
+  { id: 'fast15', icon: '🌩️', name: 'Relámpago', desc: '50 notas acertadas muy rápido', t: () => S.fast >= 50 },
   { id: 'accel_level', icon: '🚀', name: 'Acelerón', desc: 'Completa un nivel acelerado llegando a ×1,5', t: () => S.f.accel },
   // Ritmo
   { id: 'rhythm_first', icon: '🥁', name: 'Al compás', desc: 'Completa un nivel de ritmo', t: () => S.f.rhythm },
-  { id: 'onset10', icon: '⏱️', name: 'Pulso exacto', desc: '10 entradas en el pulso justo', t: () => S.onsets >= 10 },
+  { id: 'onset10', icon: '⏱️', name: 'Pulso exacto', desc: '30 entradas en el pulso justo', t: () => S.onsets >= 30 },
   { id: 'whole', icon: '🌬️', name: 'Aliento largo', desc: 'Mantén una blanca entera afinada', t: () => S.f.whole },
   { id: 'rhythm_clean', icon: '🎶', name: 'Ritmo limpio', desc: 'Nivel de ritmo sin fallos', t: () => S.f.rhythmClean },
   // Agudos
   { id: 'high1', icon: '🕊️', name: 'Subiendo', desc: 'Acierta un Re agudo o más alto', t: () => S.f.re5 },
-  { id: 'high25', icon: '🪽', name: 'Agudos', desc: '25 notas agudas (Do agudo o más)', t: () => S.high >= 25 },
-  { id: 'top10', icon: '🏆', name: 'En lo más alto', desc: '10 notas de Mi agudo o más', t: () => S.top >= 10 },
+  { id: 'high25', icon: '🪽', name: 'Agudos', desc: '50 notas agudas (Do agudo o más)', t: () => S.high >= 50 },
+  { id: 'top10', icon: '🏆', name: 'En lo más alto', desc: '25 notas de Mi agudo o más', t: () => S.top >= 25 },
   // Constancia y tiempo
   { id: 'days3', icon: '📅', name: 'Constante', desc: 'Toca en 3 días distintos', t: () => daysPlayed() >= 3 },
   { id: 'days7', icon: '🗓️', name: 'Una semana seguida', desc: '7 días seguidos tocando', t: () => dayStreak() >= 7 },
-  { id: 'session10', icon: '⏳', name: 'Sesión larga', desc: '10 minutos de juego en una sesión', t: () => sessionSecs >= 600 },
-  { id: 'week60', icon: '💪', name: 'Semana trabajadora', desc: '60 minutos de juego en 7 días', t: () => weekSecs() >= 3600 },
+  { id: 'session10', icon: '⏳', name: 'Sesión larga', desc: '15 minutos de juego en una sesión', t: () => sessionSecs >= 900 },
+  { id: 'week60', icon: '💪', name: 'Semana trabajadora', desc: '2 horas de juego en 7 días', t: () => weekSecs() >= 7200 },
 ];
 const TITLES = [[0, 'Aprendiz', '🎵'], [4, 'Músico', '🎶'], [10, 'Solista', '🎷'], [18, 'Maestro', '🎖️'], [ACH.length, 'Gran Maestro', '👑']];
 function titleFor(n) { let t = TITLES[0]; for (const x of TITLES) if (n >= x[0]) t = x; return t; }
