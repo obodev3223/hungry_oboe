@@ -335,7 +335,7 @@ function placeUI() {
   const r = cv.getBoundingClientRect(), k = Math.min(r.width / W, r.height / H), ox = r.left + (r.width - W * k) / 2, oy = r.top + (r.height - H * k) / 2;
   if (who.style.display !== 'none') { who.style.top = (oy + 84 * k) + 'px'; whoIn.style.fontSize = (22 * k) + 'px'; }
   if (cfgName.style.display !== 'none') {
-    Object.assign(cfgName.style, { left: (ox + 340 * k) + 'px', top: (oy + 150 * k) + 'px', width: (470 * k) + 'px', height: (46 * k) + 'px', fontSize: (20 * k) + 'px' });
+    Object.assign(cfgName.style, { left: (ox + 160 * k) + 'px', top: (oy + 136 * k) + 'px', width: (500 * k) + 'px', height: (46 * k) + 'px', fontSize: (20 * k) + 'px' });
   }
 }
 function frame(ts) { placeUI(); const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts; update(dt); draw(); drawToasts(dt); R3.render(t); requestAnimationFrame(frame); }
