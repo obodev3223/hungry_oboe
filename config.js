@@ -14,7 +14,7 @@ function cfgGo(i) { cfgIdx = (i + LEVELS.length) % LEVELS.length; cfgName.value 
 
 function newLevel(src) {
   if (LEVELS.length >= 8) { cfgMsg = 'Máximo 8 niveles.'; return; }
-  const l = src ? JSON.parse(JSON.stringify(src)) : { name: 'Nivel nuevo', notes: ['G4', 'A4', 'B4'], perNote: 5, tol: 30, hold: 0.5, speed: 90, spawn: 3.2, maxMisses: 6 };
+  const l = src ? JSON.parse(JSON.stringify(src)) : { name: 'Nivel nuevo', notes: ['G4', 'A4', 'B4'], perNote: 5, tol: 30, hold: 0.5, speed: 90, spawn: 3.2, lives: 6 };
   if (src) l.name += ' (copia)';
   LEVELS.splice(cfgIdx + 1, 0, l); cfgGo(cfgIdx + 1); saveLevels();
 }
@@ -81,7 +81,7 @@ function drawConfig() {
   section('Ajustes', 350);
   const r1 = 360, r2 = 414, r3 = 468;
   stepper('Aciertos por nota', 'perNote', 1, 12, 1, v => v, C1, r1);
-  stepper('Fallos permitidos', 'maxMisses', 0, 30, 1, v => v, C2, r1, 0);
+  stepper('Vidas', 'lives', 0, 15, 1, v => v, C2, r1, 0);
   stepper('Margen afinación (cents)', 'tol', 5, 50, 1, v => '±' + v, C1, r2);
   if (!l.rhythm) {
     stepper('Mantener la nota (s)', 'hold', 0.2, 2, 0.1, v => v.toFixed(1), C2, r2);
@@ -107,7 +107,7 @@ function configClick(p) {
   for (const b of cfgBtns) if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) { b.fn(); return; }
 }
 document.getElementById('ioLoad').onclick = () => {
-  try { const a = JSON.parse(ioText.value); if (!validLevels(a)) throw 0; LEVELS = a; saveLevels(); cfgGo(0); io.style.display = 'none'; cfgMsg = 'Niveles importados (' + a.length + ').'; }
+  try { const a = JSON.parse(ioText.value); if (!validLevels(a)) throw 0; LEVELS = migrateLevels(a); saveLevels(); cfgGo(0); io.style.display = 'none'; cfgMsg = 'Niveles importados (' + a.length + ').'; }
   catch (e) { ioText.style.outline = '3px solid #ff5252'; setTimeout(() => ioText.style.outline = '', 1500); }
 };
 document.getElementById('ioClose').onclick = () => io.style.display = 'none';

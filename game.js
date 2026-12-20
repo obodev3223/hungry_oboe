@@ -71,6 +71,7 @@ function startLevel(i) {
   notes = []; flying = []; scared = []; misses = 0; score = 0; popups = []; spawnT = 1; state = 'play';
   nowBeat = -1; nextOnset = 4; beatFb = 0; accelMul = 1; Msg.reset();
   if (L.rhythm) { if (actx) startClock(L.bpm); else beatFb = -0.3 * L.bpm / 60; }
+  else if (mixMode === 'base') startClock(84, true);   // en niveles de lectura la base suena de fondo (no afecta al juego)
 }
 let accelMul = 1, scared = [];
 const ACCEL_STEP = 0.04, ACCEL_MAX = 1.6;   // +4 % por acierto, hasta ×1,6
@@ -134,11 +135,11 @@ function updateRhythm(dt) {
   for (const f of flying) f.t += dt / 0.7;
   for (const f of flying.filter(f => f.t >= 1)) { f.bin.count++; f.bin.landT = t; FX.burst(binX(bins.indexOf(f.bin)), BIN_Y + 10, 14); }
   flying = flying.filter(f => f.t < 1);
-  if (state === 'play' && bins.every(b => b.count >= L.perNote)) { state = 'win'; FX.confetti(W); stopClock(); saveResult(levelIdx, starsFor(misses), score); onLevelEnd(); }
+  if (state === 'play' && bins.every(b => b.count >= L.perNote)) { state = 'win'; FX.confetti(W); stopClock(); winBest = (progress()[levelIdx] || {}).best || 0; saveResult(levelIdx, starsFor(misses), score); onLevelEnd(); }
   for (const q of popups) q.t += dt; popups = popups.filter(q => q.t < 1);
 }
 
-function checkLose() { if (L.maxMisses && misses > L.maxMisses && state === 'play') { state = 'lose'; stopClock(); } }
+function checkLose() { if (L.lives && misses >= L.lives && state === 'play') { state = 'lose'; stopClock(); } }
 
 function update(dt) {
   Viz.sample(dt);
@@ -167,7 +168,7 @@ function update(dt) {
   for (const f of flying) f.t += dt / 0.7;
   for (const f of flying.filter(f => f.t >= 1)) { f.bin.count++; f.bin.landT = t; FX.burst(binX(bins.indexOf(f.bin)), BIN_Y + 10, 14); }
   flying = flying.filter(f => f.t < 1);
-  if (state === 'play' && bins.every(b => b.count >= L.perNote)) { state = 'win'; FX.confetti(W); stopClock(); saveResult(levelIdx, starsFor(misses), score); onLevelEnd(); }
+  if (state === 'play' && bins.every(b => b.count >= L.perNote)) { state = 'win'; FX.confetti(W); stopClock(); winBest = (progress()[levelIdx] || {}).best || 0; saveResult(levelIdx, starsFor(misses), score); onLevelEnd(); }
   for (const q of popups) q.t += dt; popups = popups.filter(q => q.t < 1);
 }
 
@@ -270,7 +271,7 @@ function draw() {
       g.font = '20px system-ui'; g.fillText(lv.name, r.x + r.w / 2, r.y + 72);
       if (res) { g.font = '24px system-ui'; g.fillText('⭐'.repeat(res.stars) + '☆'.repeat(3 - res.stars) + '  ' + res.best + ' pts', r.x + r.w / 2, r.y + 106); }
     });
-    g.fillStyle = '#3a2f66'; g.beginPath(); g.roundRect(MIXBTN.x, MIXBTN.y, MIXBTN.w, MIXBTN.h, 14); g.fill(); g.fillStyle = '#fff'; g.font = '24px system-ui'; g.textAlign = 'center'; g.fillText('🔊 Sonido en ritmos: ' + MIX_NAMES[mixMode], MIXBTN.x + MIXBTN.w / 2, MIXBTN.y + 34);
+    g.fillStyle = '#3a2f66'; g.beginPath(); g.roundRect(MIXBTN.x, MIXBTN.y, MIXBTN.w, MIXBTN.h, 14); g.fill(); g.fillStyle = '#fff'; g.font = '24px system-ui'; g.textAlign = 'center'; g.fillText('🔊 Sonido: ' + MIX_NAMES[mixMode], MIXBTN.x + MIXBTN.w / 2, MIXBTN.y + 34);
     g.fillStyle = '#3a2f66'; g.beginPath(); g.roundRect(ACHBTN.x, ACHBTN.y, ACHBTN.w, ACHBTN.h, 14); g.fill(); g.fillStyle = '#fff'; g.fillText('🏆 Logros', ACHBTN.x + ACHBTN.w / 2, ACHBTN.y + 34);
     g.fillStyle = '#3a2f66'; g.beginPath(); g.roundRect(CFGBTN.x, CFGBTN.y, CFGBTN.w, CFGBTN.h, 14); g.fill(); g.fillStyle = '#fff'; g.fillText('⚙ Configurar niveles', CFGBTN.x + CFGBTN.w / 2, CFGBTN.y + 34);
     // Botones de desarrollo (discretos): borrar el perfil actual / borrar logros y estadísticas. Se confirman con un segundo toque.
@@ -289,8 +290,8 @@ function draw() {
   }
   drawStaff(); drawDucks(); drawBins();
   g.fillStyle = '#fff'; g.font = '26px system-ui'; g.textAlign = 'left'; g.fillText('Nivel ' + (levelIdx + 1) + ' · ' + L.name, 24, 40);
-  g.textAlign = 'right'; g.fillText('Puntos: ' + score + (L.maxMisses ? '' : ' · Fallos: ' + misses), W - 24, 40);
-  if (L.maxMisses) { const lv = Math.max(0, L.maxMisses + 1 - misses); g.font = '24px system-ui'; g.fillStyle = lv <= 2 ? '#ff5252' : '#ff8a80'; g.fillText('❤'.repeat(Math.min(lv, 10)) + (lv > 10 ? ' ×' + lv : ''), W - 24, 70); g.font = '26px system-ui'; }
+  g.textAlign = 'right'; g.fillText('Puntos: ' + score, W - 24, 40);
+  { const lv = L.lives ? Math.max(0, L.lives - misses) : -1; g.font = '24px system-ui'; g.fillStyle = lv >= 0 && lv <= 2 ? '#ff5252' : '#ff8a80'; g.fillText(lv < 0 ? '❤ ∞' : '❤'.repeat(Math.min(lv, 10)) + (lv > 10 ? ' ×' + lv : ''), W - 24, 70); g.font = '26px system-ui'; }
   if (L.accel) { g.fillStyle = '#ffca28'; g.font = '20px system-ui'; g.fillText('⚡ Velocidad ×' + accelMul.toFixed(2), W - 24, 100); }
   g.fillStyle = '#ffffff22'; g.beginPath(); g.roundRect(W / 2 - 60, 12, 120, 40, 10); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '22px system-ui'; g.fillText('Menú', W / 2, 40);
   for (const n of notes) {
@@ -318,22 +319,37 @@ function draw() {
   Viz.strip(150, 64, STAFF_X1 - STAFF_X0 - 20, 66, L.tol);
   if (state === 'lose') {
     g.fillStyle = 'rgba(0,0,0,.7)'; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; g.textAlign = 'center';
-    g.font = 'bold 64px system-ui'; g.fillText('¡Casi! Demasiados fallos', W / 2, 300);
-    g.font = '32px system-ui'; g.fillText('Fallos permitidos: ' + L.maxMisses + ' · Puntos: ' + score, W / 2, 380);
-    g.font = '28px system-ui'; g.fillStyle = '#ffca28'; g.fillText('Toca para volver al menú', W / 2, 460);
+    g.font = 'bold 60px system-ui'; g.fillText('¡Te has quedado sin vidas!', W / 2, 270);
+    g.font = '34px system-ui'; g.fillText('💔 Puntos: ' + score, W / 2, 350);
+    drawEndButtons();
   }
   if (state === 'win') {
     g.fillStyle = 'rgba(0,0,0,.65)'; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; g.textAlign = 'center';
-    g.font = 'bold 72px system-ui'; g.fillText('¡Nivel completado!', W / 2, 300);
-    const stars = starsFor(misses); g.font = '80px system-ui'; g.fillText('⭐'.repeat(stars) + '☆'.repeat(3 - stars), W / 2, 400);
-    g.font = '30px system-ui'; g.fillText('Puntos: ' + score + ' · Fallos: ' + misses, W / 2, 470);
-    g.font = '26px system-ui'; g.fillText('Toca para volver al menú', W / 2, 530);
+    g.font = 'bold 72px system-ui'; g.fillText('¡Nivel completado!', W / 2, 240);
+    const stars = starsFor(misses); g.font = '80px system-ui'; g.fillText('⭐'.repeat(stars) + '☆'.repeat(3 - stars), W / 2, 340);
+    g.font = '30px system-ui'; g.fillText('Puntos: ' + score + ' · Récord: ' + Math.max(score, winBest) + (score > winBest ? '  🎉 ¡Nuevo récord!' : '') + ' · Vidas perdidas: ' + misses, W / 2, 410);
+    g.font = '24px system-ui'; g.fillStyle = '#ffe082'; g.fillText('¿Quieres repetirlo para conseguir más puntos?', W / 2, 460);
+    drawEndButtons();
   }
   if (state === 'play') Msg.draw(frameDt);
   FX.draw(g);
   drawVersion();
 }
 
+// Botones al terminar un nivel: ganar = repetir / siguiente / menú; perder = reintentar / menú
+let winBest = 0;
+function endButtons() {
+  const hasNext = state === 'win' && levelIdx + 1 < LEVELS.length, y = 500, h = 70, w = 300, gap = 30;
+  const list = [{ t: state === 'win' ? '🔁 Repetir' : '🔁 Reintentar', fn: () => startLevel(levelIdx), col: '#7c4dff' }];
+  if (hasNext) list.push({ t: '➡ Siguiente nivel', fn: () => startLevel(levelIdx + 1), col: '#00acc1' });
+  list.push({ t: '🏠 Menú', fn: leaveLevel, col: '#546e7a' });
+  const x0 = (W - (list.length * w + (list.length - 1) * gap)) / 2;
+  return list.map((b, i) => Object.assign(b, { x: x0 + i * (w + gap), y, w, h }));
+}
+function drawEndButtons() {
+  for (const b of endButtons()) { g.fillStyle = b.col; g.beginPath(); g.roundRect(b.x, b.y, b.w, b.h, 16); g.fill(); g.fillStyle = '#fff'; g.font = 'bold 28px system-ui'; g.textAlign = 'center'; g.fillText(b.t, b.x + b.w / 2, b.y + 45); }
+}
+function endClick(p) { for (const b of endButtons()) if (hit(b, p)) { b.fn(); return; } }
 function drawBackground() {
   const gr = g.createLinearGradient(0, 0, 0, 520); gr.addColorStop(0, '#2196f3'); gr.addColorStop(1, '#b3e5fc');   // cielo azul
   g.fillStyle = gr; g.fillRect(0, 0, W, H);
@@ -404,7 +420,7 @@ cv.addEventListener('pointerdown', async e => {
     if (!student) { openCreate(); return; }
     LEVELS.forEach((_, i) => { const r = levelBtn(i); if (unlocked(i) && p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) { who.style.display = 'none'; startLevel(i); } });
   } else if (state === 'play') { if (p.x > W / 2 - 60 && p.x < W / 2 + 60 && p.y < 54) leaveLevel(); }
-  else if (state === 'win' || state === 'lose') leaveLevel();
+  else if (state === 'win' || state === 'lose') endClick(p);
   else if (state === 'viz') { if (hit(VIZBACK, p)) toMenu(); }
   else if (state === 'config') configClick(p);
   else if (state === 'ach') { if (hit(achBack, p)) { if (profileFrom) { profileFrom = false; state = 'profile'; } else toMenu(); } }
