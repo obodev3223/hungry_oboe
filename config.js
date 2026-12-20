@@ -40,7 +40,7 @@ function toggleFig(f) {
   l.figs = has ? l.figs.filter(x => x !== f) : l.figs.concat([f]); saveLevels();
 }
 function button(x, y, w, h, text, fn, on, size) {
-  g.fillStyle = on ? '#7c4dff' : '#3a2f66'; g.beginPath(); g.roundRect(x, y, w, h, 12); g.fill();
+  g.fillStyle = on ? '#2f6f70' : '#1f3442'; g.beginPath(); g.roundRect(x, y, w, h, 12); g.fill();
   g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = (size || 22) + 'px Nunito, system-ui, sans-serif'; g.fillText(text, x + w / 2, y + h / 2 + 8);
   cfgBtns.push({ x, y, w, h, fn });
 }
@@ -53,12 +53,12 @@ function stepper(label, key, min, max, step, fmt, x, y, zero) {
   button(bx + 170, y, 50, 44, '+', () => { l[key] = Math.min(max, rnd(v + step, 100)); saveLevels(); });
 }
 function section(text, y) {
-  g.fillStyle = '#b9b0ff'; g.textAlign = 'left'; g.font = 'bold 18px Nunito, system-ui, sans-serif'; g.fillText(text.toUpperCase(), 70, y);
-  g.strokeStyle = 'rgba(185,176,255,.3)'; g.lineWidth = 1; g.beginPath(); g.moveTo(70 + g.measureText(text.toUpperCase()).width + 14, y - 6); g.lineTo(1210, y - 6); g.stroke();
+  g.fillStyle = '#c9a552'; g.textAlign = 'left'; g.font = 'bold 18px Nunito, system-ui, sans-serif'; g.fillText(text.toUpperCase(), 70, y);
+  g.strokeStyle = 'rgba(212,179,94,.3)'; g.lineWidth = 1; g.beginPath(); g.moveTo(70 + g.measureText(text.toUpperCase()).width + 14, y - 6); g.lineTo(1210, y - 6); g.stroke();
 }
 function drawConfig() {
   cfgBtns = []; const l = LEVELS[cfgIdx], C1 = 70, C2 = 670;
-  g.fillStyle = 'rgba(20,14,50,.78)'; g.beginPath(); g.roundRect(10, 8, W - 20, H - 16, 20); g.fill();   // fondo oscuro para que se lea sobre el cielo
+  g.fillStyle = 'rgba(10,22,34,.8)'; g.beginPath(); g.roundRect(10, 8, W - 20, H - 16, 20); g.fill();   // fondo oscuro para que se lea sobre el cielo
   g.fillStyle = '#fff'; g.font = 'bold 38px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('Configurar niveles', W / 2, 54);
   button(30, 18, 150, 46, '← Volver', closeConfig);
   button(W - 270, 18, 240, 46, 'Exportar / Importar', () => { ioText.value = JSON.stringify(LEVELS, null, 1); io.style.display = 'block'; cfgMsg = ''; });
@@ -102,7 +102,7 @@ function drawConfig() {
   button(C1, 612, 360, 50, '▶ Probar este nivel', () => { cfgName.style.display = 'none'; saveLevels(); startLevel(cfgIdx); fromConfig = true; }, true);
   button(C2, 612, 340, 50, 'Restablecer todos', () => { LEVELS = JSON.parse(JSON.stringify(DEFAULT_LEVELS)); saveLevels(); cfgGo(0); cfgMsg = 'Niveles originales restaurados.'; });
   g.fillStyle = '#ffca28'; g.textAlign = 'center'; g.font = '20px Nunito, system-ui, sans-serif'; g.fillText(cfgMsg, W / 2, 686);
-  g.fillStyle = '#9a93b8'; g.font = '16px Nunito, system-ui, sans-serif'; g.fillText('Los cambios se guardan solos en este dispositivo. Usa Exportar/Importar para pasarlos a otro iPad.', W / 2, 706);
+  g.fillStyle = '#8a96a0'; g.font = '16px Nunito, system-ui, sans-serif'; g.fillText('Los cambios se guardan solos en este dispositivo. Usa Exportar/Importar para pasarlos a otro iPad.', W / 2, 706);
 }
 function configClick(p) {
   for (const b of cfgBtns) if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) { b.fn(); return; }
