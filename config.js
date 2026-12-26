@@ -86,8 +86,9 @@ function drawConfig() {
     stepper('Aciertos extra por nota', 'hits', 0, 10, 1, v => '+' + v, C1, r1, undefined, x, keep);
     stepper(l.rhythm ? 'Más tempo (%)' : 'Más velocidad (%)', 'speed', 0, 60, 5, v => '+' + v, C2, r1, undefined, x, keep);
     stepper('Margen más estrecho (cents)', 'tol', 0, 25, 1, v => '−' + v, C1, r2, undefined, x, keep);
+    stepper('Nubes extra', 'clouds', 0, MAX_CLOUDS, 1, v => '+' + v, C2, r2, undefined, x, keep);
     g.fillStyle = '#c9a552'; g.textAlign = 'left'; g.font = '22px Nunito, system-ui, sans-serif';
-    g.fillText('Queda así: ' + e.perNote + ' aciertos por nota · margen ±' + e.tol + ' · ' + (l.rhythm ? e.bpm + ' pulsos/min' : 'velocidad ' + Math.round(e.speed * (e.tempoMul || 1))) + ' · vidas como en la base', C1, r3 + 30);
+    g.fillText('Queda así: ' + e.perNote + ' aciertos por nota · margen ±' + e.tol + ' · ' + (l.rhythm ? e.bpm + ' pulsos/min' : 'velocidad ' + Math.round(e.speed * (e.tempoMul || 1))) + ' · ' + e.clouds + ' nubes · vidas como en la base', C1, r3 + 30);
   } else {
   stepper('Aciertos por nota', 'perNote', 1, 12, 1, v => v, C1, r1);
   stepper('Vidas', 'lives', 0, 15, 1, v => v, C2, r1, 0);
@@ -104,7 +105,8 @@ function drawConfig() {
     button(C2 + 405, r3, 105, 44, 'Blanca', () => toggleFig(2), l.figs.includes(2));
   }
   }
-  button(C1, 524, 530, 44, 'Acelerar con los aciertos (+4 %, hasta ×1,6): ' + (l.accel ? 'Sí' : 'No'), () => { l.accel = !l.accel; saveLevels(); }, !!l.accel, 20);
+  button(C1, 524, 350, 44, 'Acelerar al acertar (hasta ×1,6): ' + (l.accel ? 'Sí' : 'No'), () => { l.accel = !l.accel; saveLevels(); }, !!l.accel, 18);
+  button(435, 524, 220, 44, '☁ Nubes (base): ' + (l.clouds || 0) + '  ▸', () => { l.clouds = ((l.clouds || 0) + 1) % (MAX_CLOUDS + 1); saveLevels(); }, !!l.clouds, 18);
   { const cur = l.base || 'auto', opts = [['auto', 'Automática (' + BASE_STYLES[cfgIdx % BASE_STYLES.length][1] + ')']].concat(BASE_STYLES), k = opts.findIndex(o => o[0] === cur);
     button(C2, 524, 530, 44, '🎵 Base musical: ' + opts[Math.max(0, k)][1] + '  ▸', () => { const nx = opts[(Math.max(0, k) + 1) % opts.length][0]; if (nx === 'auto') delete l.base; else l.base = nx; saveLevels(); if (actx && mixMode === 'base') { baseStyle = baseFor(l, cfgIdx); previewMix(); } }, false, 20); }
   // Acciones
