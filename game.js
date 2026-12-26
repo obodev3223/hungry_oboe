@@ -44,8 +44,31 @@ function drawClouds() {
 // ---------- Entrada de altura: micrófono o teclado (pruebas) ----------
 let audioCtx, analyser, abuf, micOn = false;
 const keys = {};
-addEventListener('keydown', e => keys[e.key] = true);
-addEventListener('keyup', e => keys[e.key] = false);
+// Desarrollo: al pulsar la tecla de una nota (1, 2, 3… o Q) suena su entonación mientras se mantiene, para oírla junto a la base.
+let keySound = (function () { try { return localStorage.getItem('hungry_oboe_keysound') === '1'; } catch (e) { return false; } })();
+function setKeySound(on) { keySound = on; if (!on) stopKeyTones(); try { localStorage.setItem('hungry_oboe_keysound', on ? '1' : '0'); } catch (e) {} }
+const keyTones = {};
+function keyMidi(k) {
+  if (!(L && state === 'play') || !bins) return null;
+  if (/^[1-9]$/.test(k) && bins[+k - 1]) return bins[+k - 1].midi + 0;
+  if (k === 'q' && bins[0]) return bins[0].midi + 0.4; // desafinada +40 cents
+  return null;
+}
+function startKeyTone(k) {
+  const m = keyMidi(k); if (m === null || !keySound || !actx || actx.state !== 'running' || keyTones[k]) return;
+  const t = actx.currentTime, o = actx.createOscillator(), f = actx.createBiquadFilter(), g = actx.createGain();
+  o.type = 'triangle'; o.frequency.value = A4 * Math.pow(2, (m - 69) / 12); f.type = 'lowpass'; f.frequency.value = 2200;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.28, t + 0.03);
+  o.connect(f).connect(g).connect(actx.destination); o.start(t); keyTones[k] = { o, g };
+}
+function stopKeyTone(k) {
+  const n = keyTones[k]; if (!n) return; delete keyTones[k]; const t = actx.currentTime;
+  n.g.gain.cancelScheduledValues(t); n.g.gain.setValueAtTime(Math.max(n.g.gain.value, 0.0002), t); n.g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06); n.o.stop(t + 0.08);
+}
+function stopKeyTones() { Object.keys(keyTones).forEach(stopKeyTone); }
+addEventListener('keydown', e => { keys[e.key] = true; if (!e.repeat) startKeyTone(e.key); });
+addEventListener('keyup', e => { keys[e.key] = false; stopKeyTone(e.key); });
+addEventListener('blur', stopKeyTones);
 function currentPitch() {
   if (L && state === 'play') {
     for (let i = 0; i < bins.length; i++) if (keys[String(i + 1)]) return { midi: bins[i].midi, cents: 0 };
