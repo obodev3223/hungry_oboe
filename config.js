@@ -1,5 +1,5 @@
 // Pantalla "Configurar niveles": interfaz inmediata dibujada en el canvas.
-let cfgIdx = 0, cfgBtns = [], cfgMsg = '';
+let cfgIdx = 0, cfgBtns = [], cfgMsg = '', cfgDiff = 1;
 const CFG_NOTES = ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5', 'D5', 'E5', 'F5', 'G5', 'A5', 'B5', 'C6'];
 const CFG_ALT = ['C#4', 'Eb4', 'F#4', 'G#4', 'Ab4', 'Bb4', 'C#5', 'Eb5', 'F#5', 'G#5', 'Ab5', 'Bb5'];
 const SUP = { 4: '', 5: '⁵', 6: '⁶' };
@@ -44,13 +44,13 @@ function button(x, y, w, h, text, fn, on, size) {
   g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = (size || 22) + 'px Nunito, system-ui, sans-serif'; g.fillText(text, x + w / 2, y + h / 2 + 8);
   cfgBtns.push({ x, y, w, h, fn });
 }
-function stepper(label, key, min, max, step, fmt, x, y, zero) {
-  const l = LEVELS[cfgIdx], v = l[key] === undefined ? min : l[key];
+function stepper(label, key, min, max, step, fmt, x, y, zero, obj, done) {
+  const l = obj || LEVELS[cfgIdx], v = l[key] === undefined ? min : l[key];
   g.fillStyle = '#ddd'; g.textAlign = 'left'; g.font = '22px Nunito, system-ui, sans-serif'; g.fillText(label, x, y + 30);
   const bx = x + 290;
-  button(bx, y, 50, 44, '−', () => { l[key] = Math.max(min, rnd(v - step, 100)); saveLevels(); });
+  button(bx, y, 50, 44, '−', () => { l[key] = Math.max(min, rnd(v - step, 100)); if (done) done(); saveLevels(); });
   g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = 'bold 24px Nunito, system-ui, sans-serif'; g.fillText(zero !== undefined && v === zero ? 'sin límite' : fmt(v), bx + 110, y + 30);
-  button(bx + 170, y, 50, 44, '+', () => { l[key] = Math.min(max, rnd(v + step, 100)); saveLevels(); });
+  button(bx + 170, y, 50, 44, '+', () => { l[key] = Math.min(max, rnd(v + step, 100)); if (done) done(); saveLevels(); });
 }
 function section(text, y) {
   g.fillStyle = '#c9a552'; g.textAlign = 'left'; g.font = 'bold 18px Nunito, system-ui, sans-serif'; g.fillText(text.toUpperCase(), 70, y);
@@ -79,7 +79,16 @@ function drawConfig() {
   CFG_ALT.forEach((n, i) => button(C1 + i * 76, 276, 70, 44, NOTE_LABEL(n), () => toggleNote(n), l.notes.includes(n)));
   // Ajustes numéricos (tres filas fijas)
   section('Ajustes', 350);
+  [1, 2, 3].forEach((d, i) => button(200 + i * 160, 328, 150, 30, DIFF_NAMES[d], () => { cfgDiff = d; }, d === cfgDiff, 18));
   const r1 = 360, r2 = 414, r3 = 468;
+  if (cfgDiff > 1) {
+    const x = diffOf(l, cfgDiff), keep = () => { (l.diff = l.diff || {})[cfgDiff] = x; }, e = levelFor(l, cfgDiff);
+    stepper('Aciertos extra por nota', 'hits', 0, 10, 1, v => '+' + v, C1, r1, undefined, x, keep);
+    stepper(l.rhythm ? 'Más tempo (%)' : 'Más velocidad (%)', 'speed', 0, 60, 5, v => '+' + v, C2, r1, undefined, x, keep);
+    stepper('Margen más estrecho (cents)', 'tol', 0, 25, 1, v => '−' + v, C1, r2, undefined, x, keep);
+    g.fillStyle = '#c9a552'; g.textAlign = 'left'; g.font = '22px Nunito, system-ui, sans-serif';
+    g.fillText('Queda así: ' + e.perNote + ' aciertos por nota · margen ±' + e.tol + ' · ' + (l.rhythm ? e.bpm + ' pulsos/min' : 'velocidad ' + Math.round(e.speed)) + ' · vidas como en la base', C1, r3 + 30);
+  } else {
   stepper('Aciertos por nota', 'perNote', 1, 12, 1, v => v, C1, r1);
   stepper('Vidas', 'lives', 0, 15, 1, v => v, C2, r1, 0);
   stepper('Margen afinación (cents)', 'tol', 5, 50, 1, v => '±' + v, C1, r2);
@@ -94,12 +103,13 @@ function drawConfig() {
     button(C2 + 290, r3, 105, 44, 'Negra', () => toggleFig(1), l.figs.includes(1));
     button(C2 + 405, r3, 105, 44, 'Blanca', () => toggleFig(2), l.figs.includes(2));
   }
+  }
   button(C1, 524, 530, 44, 'Acelerar con los aciertos (+4 %, hasta ×1,6): ' + (l.accel ? 'Sí' : 'No'), () => { l.accel = !l.accel; saveLevels(); }, !!l.accel, 20);
   { const cur = l.base || 'auto', opts = [['auto', 'Automática (' + BASE_STYLES[cfgIdx % BASE_STYLES.length][1] + ')']].concat(BASE_STYLES), k = opts.findIndex(o => o[0] === cur);
     button(C2, 524, 530, 44, '🎵 Base musical: ' + opts[Math.max(0, k)][1] + '  ▸', () => { const nx = opts[(Math.max(0, k) + 1) % opts.length][0]; if (nx === 'auto') delete l.base; else l.base = nx; saveLevels(); if (actx && mixMode === 'base') { baseStyle = baseFor(l, cfgIdx); previewMix(); } }, false, 20); }
   // Acciones
   section('Acciones', 600);
-  button(C1, 612, 360, 50, '▶ Probar este nivel', () => { cfgName.style.display = 'none'; saveLevels(); startLevel(cfgIdx); fromConfig = true; }, true);
+  button(C1, 612, 360, 50, '▶ Probar este nivel', () => { cfgName.style.display = 'none'; saveLevels(); startLevel(cfgIdx, cfgDiff); fromConfig = true; }, true);
   button(C2, 612, 340, 50, 'Restablecer todos', () => { LEVELS = JSON.parse(JSON.stringify(DEFAULT_LEVELS)); saveLevels(); cfgGo(0); cfgMsg = 'Niveles originales restaurados.'; });
   g.fillStyle = '#ffca28'; g.textAlign = 'center'; g.font = '20px Nunito, system-ui, sans-serif'; g.fillText(cfgMsg, W / 2, 686);
   g.fillStyle = '#8a96a0'; g.font = '16px Nunito, system-ui, sans-serif'; g.fillText('Los cambios se guardan solos en este dispositivo. Usa Exportar/Importar para pasarlos a otro iPad.', W / 2, 706);

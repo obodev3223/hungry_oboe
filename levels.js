@@ -29,3 +29,20 @@ function loadLevels() {
 }
 function saveLevels() { try { localStorage.setItem(LEVELS_KEY, JSON.stringify(LEVELS)); } catch (e) {} }
 let LEVELS = loadLevels();
+
+// Dificultades: 1 = base del nivel; 2 (afianzar) y 3 (dominio) son ajustes sobre la base. Las vidas no cambian.
+// hits = aciertos extra por nota · speed = % más de velocidad o tempo · tol = cents menos de margen (0 = igual que la base)
+const DIFF_NAMES = { 1: 'Base', 2: 'Afianzar', 3: 'Dominio' };
+const DIFF_DEFAULTS = { 2: { hits: 2, speed: 15, tol: 0 }, 3: { hits: 4, speed: 30, tol: 0 } };
+const diffOf = (l, d) => Object.assign({}, DIFF_DEFAULTS[d], l.diff && l.diff[d]);
+const ZONE_WIDTH = 140, MIN_SPARE = 0.25;   // px de la zona de toque · segundos de reacción que siempre quedan además de mantener la nota
+function levelFor(l, d) {
+  if (d === 1) return l;
+  const x = diffOf(l, d), f = 1 + x.speed / 100, r = Object.assign({}, l, { perNote: l.perNote + x.hits, tol: Math.max(5, l.tol - x.tol) });
+  if (l.rhythm) r.bpm = Math.round(l.bpm * f);
+  else {
+    r.speed = Math.max(l.speed, Math.min(l.speed * f, ZONE_WIDTH / (l.hold + MIN_SPARE)));   // nunca tan rápido que no dé tiempo a mantener la nota
+    r.spawn = l.spawn * l.speed / r.speed;                                                   // misma separación entre notas, más notas por segundo
+  }
+  return r;
+}
