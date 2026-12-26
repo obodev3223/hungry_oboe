@@ -80,6 +80,7 @@ const Msg = (function () {
     g.restore();
   }
   return {
+    pose(x, y, sc, md, tt, talk) { const sv = cur; if (talk) cur = { t: 0, dur: 9 }; guide(x, y, sc, md, tt); cur = sv; },   // pato guía suelto (tutorial)
     reset() { streak = 0; hits = 0; cur = null; mood = 'idle'; lastNote = null; say('¡Vamos allá!', '#4f9d84', 1, 1.8, 'cheer'); },
     onHit(i) {
       streak++; hits++;

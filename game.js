@@ -165,6 +165,7 @@ function update(dt) {
   if (state === 'play') trackTime(dt);
   for (const q of scared) q.t += dt; scared = scared.filter(q => q.t < 0.9);
   FX.update(dt); t += dt; mouth = (Math.sin(t * 8) + 1) / 2; if (chomp > 0) chomp -= dt;
+  if (state === 'tut') { Tut.update(dt); return; }
   if (state !== 'play') return;
   if (L.rhythm) { updateRhythm(dt); return; }
   // Flujo continuo: separación constante entre notas (en píxeles). Una nota repetida tras un fallo entra enseguida por la derecha.
@@ -285,7 +286,7 @@ function drawBins() {
 }
 function draw() {
   g.clearRect(0, 0, W, H);
-  PX.show(true, state === 'play' || state === 'win' || state === 'lose' ? 'play' : 'menu');   // capa PixiJS de fondo (en juego, con el panel del pentagrama)
+  PX.show(true, state === 'play' || state === 'win' || state === 'lose' || state === 'tut' ? 'play' : 'menu');   // capa PixiJS de fondo (en juego, con el panel del pentagrama)
   if (!PX.on()) drawBackground();
   g.textAlign = 'center';
   if (state === 'config') { drawConfig(); drawVersion(); return; }
@@ -293,6 +294,7 @@ function draw() {
   if (state === 'create') { drawCreate(); drawVersion(); return; }
   if (state === 'profile') { if (!student) { toMenu(); return; } drawProfile(); drawVersion(); return; }
   if (state === 'viz') { Viz.full(20); g.fillStyle = '#1f3442'; g.beginPath(); g.roundRect(VIZBACK.x, VIZBACK.y, VIZBACK.w, VIZBACK.h, 12); g.fill(); g.fillStyle = '#fff'; g.font = '22px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('← Volver', VIZBACK.x + VIZBACK.w / 2, VIZBACK.y + 31); drawVersion(); return; }
+  if (state === 'tut') { Tut.draw(frameDt); drawVersion(); return; }
   if (state === 'menu') { Menu.draw(frameDt); drawVersion(); return; }
   if (state === 'options') { Menu.opt(); drawVersion(); return; }
   drawStaff(); drawDucks(); drawBins();
@@ -422,6 +424,7 @@ cv.addEventListener('pointerdown', async e => {
   ensureAudio();
   if (!micOn && !micTried) { micTried = true; await startMic(); }
   if (state === 'menu' || state === 'options') { /* gestionado por Menu (down/up) */  } else if (state === 'play') { if (p.x > W / 2 - 60 && p.x < W / 2 + 60 && p.y < 54) leaveLevel(); }
+  else if (state === 'tut') Tut.click(p);
   else if (state === 'win' || state === 'lose') endClick(p);
   else if (state === 'viz') { if (hit(VIZBACK, p)) toMenu(); }
   else if (state === 'config') configClick(p);
