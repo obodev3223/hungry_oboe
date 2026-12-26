@@ -74,7 +74,7 @@ function startLevel(i, df) {
   const parsed = L.notes.map(parse);
   bins = parsed.map(n => ({ ...n, count: 0 }));
   notes = []; flying = []; scared = []; earlyT = 0; earlyCount = 0; lastHitT = -9; misses = 0; score = 0; popups = []; spawnT = 1; state = 'play';
-  nowBeat = -1; nextOnset = 4; beatFb = 0; accelMul = 1; Msg.reset();
+  nowBeat = -1; nextOnset = 4; beatFb = 0; accelMul = 1; Msg.reset(); Harm.reset();
   baseStyle = baseFor(L, i);
   if (L.rhythm) { if (actx) startClock(L.bpm); else beatFb = -0.3 * L.bpm / 60; }
   else {   // lectura: las notas cruzan el foco justo en un pulso del metrónomo / la base (siempre hay reloj, aunque no suene)
@@ -103,6 +103,7 @@ function spawn() {
   if (!open.length) return false;
   const b = open[Math.floor(Math.random() * open.length)];
   const arr = nextArr; nextArr += readGap();   // arr = pulso en el que la nota llega al centro del foco
+  Harm.note(arr, b.midi);
   notes.push({ bin: b, arr, x: ZONE_C + (arr - nowBeat) * pxBeat(), hold: 0, done: false, tIn: null, centsSum: 0, centsN: 0 });
   return true;
 }
@@ -122,6 +123,7 @@ function spawnR() {
   if (!open.length) return false;
   const b = open[Math.floor(Math.random() * open.length)], d = L.figs[Math.floor(Math.random() * L.figs.length)];
   const ahead = (W + 60 - LINE_X) / PPB; if (nowBeat >= 0 && nextOnset < nowBeat + ahead - 0.5) nextOnset = Math.ceil(nowBeat + ahead);   // si el flujo se vació (nota repetida), entra por la derecha, no en el pasado
+  Harm.note(nextOnset, b.midi);
   notes.push({ bin: b, onset: nextOnset, d, onTune: 0, resolved: false, failed: false, x: W + 60, done: false });
   nextOnset += d + (L.gap || 0); return true;
 }

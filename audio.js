@@ -49,14 +49,14 @@ function shaker(time, vol) { hat(time); }
 function rim(time) { const s = actx.createBufferSource(), len = 0.03, buf = actx.createBuffer(1, actx.sampleRate * len, actx.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length); const f = actx.createBiquadFilter(), gn = actx.createGain(); f.type = 'bandpass'; f.frequency.value = 3200; f.Q.value = 3; gn.gain.value = 0.5; s.buffer = buf; s.connect(f).connect(gn).connect(actx.destination); s.start(time); }
 const bass = (time, f, dur, vol) => tone(time, f, dur, vol || 0.32, 'triangle');
 // n = pulso dentro de la base (desde 0), time = instante del pulso, spb = segundos por pulso
-function playBase(style, n, time, spb) {
-  const R = BASE_ROOTS;
+function playBase(style, n, time, spb, i) {
+  const R = BASE_ROOTS, hr = i === undefined ? null : Harm.root(i);   // hr: fundamental del acorde de este compás (si la armonía está activa)
   if (style === 'vals') {   // compás de 3: «um-pa-pa»
     const beat = n % 3, bar = Math.floor(n / 3) % 4;
-    if (beat === 0) { kick(time); bass(time, R[bar], spb * 1.2); } else { rim(time); hat(time + spb / 2); }
+    if (beat === 0) { kick(time); bass(time, hr || R[bar], spb * 1.2); } else { rim(time); hat(time + spb / 2); }
     return;
   }
-  const beat = n % 4, bar = Math.floor(n / 4) % 4, r = R[bar];
+  const beat = n % 4, bar = Math.floor(n / 4) % 4, r = hr || R[bar];
   if (style === 'rock') {
     if (beat === 0 || beat === 2) kick(time); if (beat === 2) kick(time + spb / 2);
     if (beat === 1 || beat === 3) snare(time);
@@ -84,7 +84,8 @@ function playBeat(i, time) {
   if (mixMode === 'off') return;
   const beat = i % 4, spb = 60 / clockBpm;
   if (i < clockLead || mixMode === 'metro') { if (mixMode === 'metro' || clockLead) click(time, beat === 0); return; }   // cuenta atrás siempre con clics
-  playBase(baseStyle, i - clockLead, time, spb);
+  playBase(baseStyle, i - clockLead, time, spb, i);
+  if (i % 4 === 0) Harm.pad(time, spb * 4, i);
 }
 function startClock(bpm, plain) {
   ensureAudio(); stopClock(); clockLead = plain ? 0 : 4; clockBpm = bpm; clockT0 = actx.currentTime + 0.3; clockBeat = 0;
@@ -105,7 +106,7 @@ function previewMix() {
   ensureAudio(); if (mixMode === 'off') return;
   const t = actx.currentTime + 0.05, spb = 0.5;
   if (mixMode === 'metro') { for (let i = 0; i < 4; i++) click(t + i * spb, i === 0); }
-  else for (let i = 0; i < 4; i++) playBase(baseStyle, i, t + i * spb, spb);
+  else { Harm.reset(); for (let i = 0; i < 4; i++) playBase(baseStyle, i, t + i * spb, spb, i); Harm.pad(t, spb * 4, 0); }
 }
 
 // Cambia el tempo sin saltos: se mantiene la posición actual en pulsos
