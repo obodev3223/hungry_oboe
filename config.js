@@ -87,7 +87,7 @@ function drawConfig() {
     stepper(l.rhythm ? 'Más tempo (%)' : 'Más velocidad (%)', 'speed', 0, 60, 5, v => '+' + v, C2, r1, undefined, x, keep);
     stepper('Margen más estrecho (cents)', 'tol', 0, 25, 1, v => '−' + v, C1, r2, undefined, x, keep);
     g.fillStyle = '#c9a552'; g.textAlign = 'left'; g.font = '22px Nunito, system-ui, sans-serif';
-    g.fillText('Queda así: ' + e.perNote + ' aciertos por nota · margen ±' + e.tol + ' · ' + (l.rhythm ? e.bpm + ' pulsos/min' : 'velocidad ' + Math.round(e.speed)) + ' · vidas como en la base', C1, r3 + 30);
+    g.fillText('Queda así: ' + e.perNote + ' aciertos por nota · margen ±' + e.tol + ' · ' + (l.rhythm ? e.bpm + ' pulsos/min' : 'velocidad ' + Math.round(e.speed * (e.tempoMul || 1))) + ' · vidas como en la base', C1, r3 + 30);
   } else {
   stepper('Aciertos por nota', 'perNote', 1, 12, 1, v => v, C1, r1);
   stepper('Vidas', 'lives', 0, 15, 1, v => v, C2, r1, 0);

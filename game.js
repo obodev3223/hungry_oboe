@@ -78,14 +78,14 @@ function startLevel(i, df) {
   baseStyle = baseFor(L, i);
   if (L.rhythm) { if (actx) startClock(L.bpm); else beatFb = -0.3 * L.bpm / 60; }
   else {   // lectura: las notas cruzan el foco justo en un pulso del metrónomo / la base (siempre hay reloj, aunque no suene)
-    if (actx || mixMode !== 'off') startClock(READ_BPM, true); else beatFb = -0.3 * READ_BPM / 60;
+    if (actx || mixMode !== 'off') startClock(bpmNow(), true); else beatFb = -0.3 * bpmNow() / 60;
     nextArr = bar4(-1 + (W + 30 - ZONE_C) / pxBeat());
   }
 }
 let accelMul = 1, scared = [], earlyT = 0, earlyCount = 0, lastHitT = -9;
 const EARLY_MAX = 3;   // avisos seguidos por tocar antes de tiempo antes de perder una vida
 const ACCEL_STEP = 0.04, ACCEL_MAX = 1.6;   // +4 % por acierto, hasta ×1,6
-const bpmNow = () => (L.rhythm ? L.bpm : READ_BPM) * accelMul;
+const bpmNow = () => (L.rhythm ? L.bpm : READ_BPM * (L.tempoMul || 1)) * accelMul;
 const READ_BPM = 84, ZONE_C = (ZONE_X0 + ZONE_X1) / 2;   // lectura: tempo base y centro del foco
 const pxBeat = () => L.speed * 60 / READ_BPM;              // píxeles por pulso (la velocidad escala con el tempo)
 const readGap = () => Math.max(2, L.beats || 2 * Math.round(L.spawn * READ_BPM / 120));   // pulsos entre notas (par: siempre dentro del compás de 4)
@@ -109,7 +109,7 @@ function spawn() {
 
 function addScore(n) {
   lastHitT = t; earlyCount = 0;
-  const zoneTime = (ZONE_X1 - ZONE_X0) / (L.speed * accelMul), react = t - n.tIn;
+  const zoneTime = (ZONE_X1 - ZONE_X0) / (L.speed * (L.tempoMul || 1) * accelMul), react = t - n.tIn;
   const speedF = Math.max(0, Math.min(1, 1 - (react - L.hold) / (zoneTime - L.hold))); // 1 = muy rápido
   const tuneF = Math.max(0, 1 - (n.centsSum / Math.max(1, n.centsN)) / L.tol);          // 1 = clavada
   const pts = Math.round(60 + 20 * speedF + 20 * tuneF);

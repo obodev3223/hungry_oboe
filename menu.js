@@ -118,10 +118,10 @@ const Menu = (function () {
     lab('⏱ Sincronía:', 450 + 0); btn(400, 436, 56, 44, '−', () => setSyncMs(syncMs - 10), { size: 24 }); txt((syncMs > 0 ? '+' : '') + syncMs + ' ms', 548, 468, 24, 800); btn(640, 436, 56, 44, '+', () => setSyncMs(syncMs + 10), { size: 24 });
     txt('(si ves las notas pasar tarde/pronto respecto al sonido)', 720, 468, 15, 600, 'rgba(255,255,255,.8)', 'left');
     btn(160, 486, 460, 44, '🔓 Desbloquear todos los niveles: ' + (unlockAll ? 'Sí' : 'No'), () => { unlockAll = !unlockAll; try { localStorage.setItem('hungry_oboe_unlock', unlockAll ? '1' : '0'); } catch (e) {} }, { on: unlockAll, size: 19 });
-    txt('PARA DESARROLLO', 160, 512, 16, 800, 'rgba(255,255,255,.7)', 'left');
+    txt('PARA DESARROLLO', 160, 552, 16, 800, 'rgba(255,255,255,.7)', 'left');
     [[ 'perfil', '🛠 Borrar perfil' ], [ 'logros', '🛠 Borrar logros' ]].forEach(([k, label], i) => {
       const arm = devArm.k === k && performance.now() - devArm.t < 3000;
-      btn(160 + i * 300, 526, 280, 46, arm ? '¿Seguro? Toca otra vez' : label, () => devAction(k), { size: 18, tint: arm ? 'rgba(198,40,40,.85)' : undefined });
+      btn(160 + i * 300, 564, 280, 46, arm ? '¿Seguro? Toca otra vez' : label, () => devAction(k), { size: 18, tint: arm ? 'rgba(198,40,40,.85)' : undefined });
     });
     txt('Teclas de prueba (sin oboe): 1, 2, 3… = notas del nivel de izquierda a derecha, Q = primera nota desafinada', 640, 630, 16, 600, 'rgba(255,255,255,.8)');
   }

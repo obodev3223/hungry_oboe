@@ -40,9 +40,6 @@ function levelFor(l, d) {
   if (d === 1) return l;
   const x = diffOf(l, d), f = 1 + x.speed / 100, r = Object.assign({}, l, { perNote: l.perNote + x.hits, tol: Math.max(5, l.tol - x.tol) });
   if (l.rhythm) r.bpm = Math.round(l.bpm * f);
-  else {
-    r.speed = Math.max(l.speed, Math.min(l.speed * f, ZONE_WIDTH / (l.hold + MIN_SPARE)));   // nunca tan rápido que no dé tiempo a mantener la nota
-    r.spawn = l.spawn * l.speed / r.speed;                                                   // misma separación entre notas, más notas por segundo
-  }
+  else r.tempoMul = Math.max(1, Math.min(f, ZONE_WIDTH / ((l.hold + MIN_SPARE) * l.speed)));   // lectura: sube el tempo, sin pasar del punto en que no da tiempo a mantener la nota
   return r;
 }
