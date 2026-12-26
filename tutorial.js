@@ -79,7 +79,7 @@ const Tut = (function () {
     if (!PX.on()) { g.fillStyle = 'rgba(10,20,40,.55)'; g.beginPath(); g.roundRect(STAFF_X0 - 20, STAFF_BOTTOM - 4 * LINE_GAP - 80, STAFF_X1 - STAFF_X0 + 40, 4 * LINE_GAP + 170, 24); g.fill(); }
     g.strokeStyle = 'rgba(225,232,240,.62)'; g.lineWidth = 2;
     for (let i = 0; i < 5; i++) { const y = STAFF_BOTTOM - i * LINE_GAP; g.beginPath(); g.moveTo(STAFF_X0, y); g.lineTo(STAFF_X1, y); g.stroke(); }
-    g.fillStyle = '#e9e2cf'; g.font = CLEF_SIZE + 'px Georgia, serif'; g.textAlign = 'center'; g.fillText('𝄞', STAFF_X0 + 56, STAFF_BOTTOM + CLEF_DY);
+    drawClef(g);
     g.fillStyle = 'rgba(244,239,224,.5)'; g.fillRect(ZONE_C - 1.5, STAFF_BOTTOM - 4 * LINE_GAP - 60, 3, 4 * LINE_GAP + 120);
   }
   function bubble(text) {
