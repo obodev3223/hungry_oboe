@@ -14,7 +14,9 @@ function txt(s, x, y, size, weight, color, align) {
 }
 
 const Menu = (function () {
-  let pos = 0, sel = 0, drag = null, btns = [], pads = [], msg = '', msgT = 0, pressed = null, inited = false;
+  let pos = 0, sel = 0, drag = null, btns = [], pads = [], msg = '', msgT = 0, pressed = null, inited = false, wanted = 1;
+  const diffFor = i => unlockedDiff(i, wanted) ? wanted : 1;   // dificultad elegida, o la base si aún está bloqueada en ese nivel
+  function pickDiff(d) { if (unlockedDiff(sel, d)) wanted = d; else { msg = 'Primero completa «' + DIFF_NAMES[d - 1] + '» 🔒'; msgT = 2; } }
   const D = 210, clampI = i => Math.max(0, Math.min(LEVELS.length - 1, i));
   function focus() {   // primer nivel sin superar (o el último)
     const pr = progress(); let i = LEVELS.findIndex((_, k) => !(pr[k] && pr[k].stars >= 1)); if (i < 0) i = LEVELS.length - 1; return i;
@@ -31,7 +33,7 @@ const Menu = (function () {
   function play(i) {
     if (!student) { openCreate(); return; }
     if (!unlocked(i)) { msg = 'Primero supera el nivel ' + i + ' 🔒'; msgT = 2; return; }
-    who.style.display = 'none'; startLevel(i);
+    who.style.display = 'none'; startLevel(i, diffFor(i));
   }
   function padPos(i) { const u = i - pos; return { x: 640 + u * D, y: 400 + Math.sin(i * 1.1) * 52 + Math.sin(u * 0.5) * 0 }; }
   function lilyPad(x, y, r, locked, done, t0) {
@@ -79,10 +81,12 @@ const Menu = (function () {
     // título y datos del nivel
     drawDuck(468, 50, 1.05, 1, null, t * 6);
     txt('Hungry Oboe', 700, 76, 60, 800);
-    const lv = LEVELS[sel], res = pr[sel];
+    const df = diffFor(sel), lv = levelFor(LEVELS[sel], df), res = record(sel, df);
     glass(240, 112, 800, 92, 28);
     txt('Nivel ' + (sel + 1) + ' · ' + lv.name, 640, 150, 32, 800);
-    txt((lv.rhythm ? '🥁 Ritmo · ' : '📖 Lectura · ') + lv.notes.map(NOTE_LABEL).join(' · ') + (res ? '   ·   ⭐ ' + res.stars + '   ' + res.best + ' pts' : ''), 640, 184, 20, 600, '#d8cfb8');
+    txt((lv.rhythm ? '🥁 Ritmo · ' : '📖 Lectura · ') + lv.notes.map(NOTE_LABEL).join(' · ') + (res.stars || res.best ? '   ·   ⭐ ' + res.stars + '   ' + res.best + ' pts' : ''), 640, 184, 20, 600, '#d8cfb8');
+    // selector de dificultad
+    [1, 2, 3].forEach((d, i) => btn(340 + i * 205, 210, 190, 44, (!unlockedDiff(sel, d) ? '🔒 ' : record(sel, d).stars ? '✓ ' : '') + DIFF_NAMES[d], () => pickDiff(d), { on: d === df, size: 20 }));
     // barra superior
     const av = student ? avatarOf(student) : null;
     btn(24, 22, 220, 54, (av ? av.e + ' ' : '👤 ') + (student || 'Crear perfil'), () => { if (!student) { openCreate(); return; } ensureStudent(); who.style.display = 'none'; state = 'profile'; }, { size: 22 });
@@ -114,10 +118,10 @@ const Menu = (function () {
     lab('⏱ Sincronía:', 450 + 0); btn(400, 436, 56, 44, '−', () => setSyncMs(syncMs - 10), { size: 24 }); txt((syncMs > 0 ? '+' : '') + syncMs + ' ms', 548, 468, 24, 800); btn(640, 436, 56, 44, '+', () => setSyncMs(syncMs + 10), { size: 24 });
     txt('(si ves las notas pasar tarde/pronto respecto al sonido)', 720, 468, 15, 600, 'rgba(255,255,255,.8)', 'left');
     btn(160, 486, 460, 44, '🔓 Desbloquear todos los niveles: ' + (unlockAll ? 'Sí' : 'No'), () => { unlockAll = !unlockAll; try { localStorage.setItem('hungry_oboe_unlock', unlockAll ? '1' : '0'); } catch (e) {} }, { on: unlockAll, size: 19 });
-    txt('PARA DESARROLLO', 160, 512, 16, 800, 'rgba(255,255,255,.7)', 'left');
+    txt('PARA DESARROLLO', 160, 552, 16, 800, 'rgba(255,255,255,.7)', 'left');
     [[ 'perfil', '🛠 Borrar perfil' ], [ 'logros', '🛠 Borrar logros' ]].forEach(([k, label], i) => {
       const arm = devArm.k === k && performance.now() - devArm.t < 3000;
-      btn(160 + i * 300, 526, 280, 46, arm ? '¿Seguro? Toca otra vez' : label, () => devAction(k), { size: 18, tint: arm ? 'rgba(198,40,40,.85)' : undefined });
+      btn(160 + i * 300, 564, 280, 46, arm ? '¿Seguro? Toca otra vez' : label, () => devAction(k), { size: 18, tint: arm ? 'rgba(198,40,40,.85)' : undefined });
     });
     txt('Teclas de prueba (sin oboe): 1, 2, 3… = notas del nivel de izquierda a derecha, Q = primera nota desafinada', 640, 630, 16, 600, 'rgba(255,255,255,.8)');
   }

@@ -50,22 +50,27 @@ const KEY = 'hungry_oboe_v1';
 function db() { try { return JSON.parse(localStorage.getItem(KEY)) || { students: {}, last: '' }; } catch (e) { return { students: {}, last: '' }; } }
 function saveDb(d) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} }
 function progress() { const d = db(); return (d.students[student] || { levels: {} }).levels; }
+function record(i, df) { const r = progress()[i]; return (df === 1 ? r : r && r.d && r.d[df]) || { stars: 0, best: 0 }; }
 function saveResult(i, stars, sc) {
   if (fromConfig || !student) return;
   const d = db(); const st = d.students[student] = d.students[student] || { levels: {} };
-  const prev = st.levels[i] || { stars: 0, best: 0 };
-  st.levels[i] = { stars: Math.max(prev.stars, stars), best: Math.max(prev.best, sc) };
+  const lv = st.levels[i] = st.levels[i] || { stars: 0, best: 0 };
+  const rec = diff === 1 ? lv : ((lv.d = lv.d || {})[diff] = lv.d[diff] || { stars: 0, best: 0 });
+  rec.stars = Math.max(rec.stars, stars); rec.best = Math.max(rec.best, sc);
   d.last = student; saveDb(d);
 }
 let unlockAll = (function () { try { return localStorage.getItem('hungry_oboe_unlock') === '1'; } catch (e) { return false; } })(), fromConfig = false;
 function unlocked(i) { return unlockAll || i === 0 || (progress()[i - 1] || { stars: 0 }).stars >= 1; }
+// Cada dificultad se desbloquea al completar la anterior en ese nivel
+function unlockedDiff(i, df) { return df === 1 || unlockAll || record(i, df - 1).stars >= 1; }
 const starsFor = m => m <= 1 ? 3 : m <= 4 ? 2 : 1;
 
 // ---------- Estado ----------
 let state = 'menu', levelIdx = 0, L = null, score = 0, popups = [], student = '', notes, bins, flying, misses, t = 0, mouth = 0, chomp = 0, msg = '', last = 0;
-function startLevel(i) {
+let diff = 1;
+function startLevel(i, df) {
   ensureStudent(); touchProfile();
-  levelIdx = i; L = LEVELS[i];
+  levelIdx = i; diff = df || 1; L = levelFor(LEVELS[i], diff);
   const parsed = L.notes.map(parse);
   bins = parsed.map(n => ({ ...n, count: 0 }));
   notes = []; flying = []; scared = []; earlyT = 0; earlyCount = 0; lastHitT = -9; misses = 0; score = 0; popups = []; spawnT = 1; state = 'play';
@@ -73,14 +78,14 @@ function startLevel(i) {
   baseStyle = baseFor(L, i);
   if (L.rhythm) { if (actx) startClock(L.bpm); else beatFb = -0.3 * L.bpm / 60; }
   else {   // lectura: las notas cruzan el foco justo en un pulso del metrónomo / la base (siempre hay reloj, aunque no suene)
-    if (actx || mixMode !== 'off') startClock(READ_BPM, true); else beatFb = -0.3 * READ_BPM / 60;
+    if (actx || mixMode !== 'off') startClock(bpmNow(), true); else beatFb = -0.3 * bpmNow() / 60;
     nextArr = bar4(-1 + (W + 30 - ZONE_C) / pxBeat());
   }
 }
 let accelMul = 1, scared = [], earlyT = 0, earlyCount = 0, lastHitT = -9;
 const EARLY_MAX = 3;   // avisos seguidos por tocar antes de tiempo antes de perder una vida
 const ACCEL_STEP = 0.04, ACCEL_MAX = 1.6;   // +4 % por acierto, hasta ×1,6
-const bpmNow = () => (L.rhythm ? L.bpm : READ_BPM) * accelMul;
+const bpmNow = () => (L.rhythm ? L.bpm : READ_BPM * (L.tempoMul || 1)) * accelMul;
 const READ_BPM = 84, ZONE_C = (ZONE_X0 + ZONE_X1) / 2;   // lectura: tempo base y centro del foco
 const pxBeat = () => L.speed * 60 / READ_BPM;              // píxeles por pulso (la velocidad escala con el tempo)
 const readGap = () => Math.max(2, L.beats || 2 * Math.round(L.spawn * READ_BPM / 120));   // pulsos entre notas (par: siempre dentro del compás de 4)
@@ -104,7 +109,7 @@ function spawn() {
 
 function addScore(n) {
   lastHitT = t; earlyCount = 0;
-  const zoneTime = (ZONE_X1 - ZONE_X0) / (L.speed * accelMul), react = t - n.tIn;
+  const zoneTime = (ZONE_X1 - ZONE_X0) / (L.speed * (L.tempoMul || 1) * accelMul), react = t - n.tIn;
   const speedF = Math.max(0, Math.min(1, 1 - (react - L.hold) / (zoneTime - L.hold))); // 1 = muy rápido
   const tuneF = Math.max(0, 1 - (n.centsSum / Math.max(1, n.centsN)) / L.tol);          // 1 = clavada
   const pts = Math.round(60 + 20 * speedF + 20 * tuneF);
@@ -147,7 +152,7 @@ function updateRhythm(dt) {
   for (const f of flying) f.t += dt / 0.7;
   for (const f of flying.filter(f => f.t >= 1)) { f.bin.count++; f.bin.landT = t; SFX.splash(); FX.burst(binX(bins.indexOf(f.bin)), BIN_Y + 10, 14); }
   flying = flying.filter(f => f.t < 1);
-  if (state === 'play' && bins.every(b => b.count >= L.perNote)) { state = 'win'; FX.confetti(W); stopClock(); SFX.win(); winBest = (progress()[levelIdx] || {}).best || 0; saveResult(levelIdx, starsFor(misses), score); onLevelEnd(); }
+  if (state === 'play' && bins.every(b => b.count >= L.perNote)) { state = 'win'; FX.confetti(W); stopClock(); SFX.win(); winBest = record(levelIdx, diff).best; saveResult(levelIdx, starsFor(misses), score); onLevelEnd(); }
   for (const q of popups) q.t += dt; popups = popups.filter(q => q.t < 1);
 }
 
@@ -190,7 +195,7 @@ function update(dt) {
   for (const f of flying) f.t += dt / 0.7;
   for (const f of flying.filter(f => f.t >= 1)) { f.bin.count++; f.bin.landT = t; SFX.splash(); FX.burst(binX(bins.indexOf(f.bin)), BIN_Y + 10, 14); }
   flying = flying.filter(f => f.t < 1);
-  if (state === 'play' && bins.every(b => b.count >= L.perNote)) { state = 'win'; FX.confetti(W); stopClock(); SFX.win(); winBest = (progress()[levelIdx] || {}).best || 0; saveResult(levelIdx, starsFor(misses), score); onLevelEnd(); }
+  if (state === 'play' && bins.every(b => b.count >= L.perNote)) { state = 'win'; FX.confetti(W); stopClock(); SFX.win(); winBest = record(levelIdx, diff).best; saveResult(levelIdx, starsFor(misses), score); onLevelEnd(); }
   for (const q of popups) q.t += dt; popups = popups.filter(q => q.t < 1);
 }
 
@@ -289,7 +294,7 @@ function draw() {
   if (state === 'menu') { Menu.draw(frameDt); drawVersion(); return; }
   if (state === 'options') { Menu.opt(); drawVersion(); return; }
   drawStaff(); drawDucks(); drawBins();
-  g.fillStyle = '#fff'; g.font = '26px Nunito, system-ui, sans-serif'; g.textAlign = 'left'; g.fillText('Nivel ' + (levelIdx + 1) + ' · ' + L.name, 24, 40);
+  g.fillStyle = '#fff'; g.font = '26px Nunito, system-ui, sans-serif'; g.textAlign = 'left'; g.fillText('Nivel ' + (levelIdx + 1) + ' · ' + L.name + (diff > 1 ? ' · ' + DIFF_NAMES[diff] : ''), 24, 40);
   g.textAlign = 'right'; g.fillText('Puntos: ' + score, W - 24, 40);
   { const lv = L.lives ? Math.max(0, L.lives - misses) : -1; g.font = '24px Nunito, system-ui, sans-serif'; g.fillStyle = lv >= 0 && lv <= 2 ? '#d9534f' : '#d9776f'; g.fillText(lv < 0 ? '❤ ∞' : '❤'.repeat(Math.min(lv, 10)) + (lv > 10 ? ' ×' + lv : ''), W - 24, 70); g.font = '26px Nunito, system-ui, sans-serif'; }
   if (L.accel) { g.fillStyle = '#ffca28'; g.font = '20px Nunito, system-ui, sans-serif'; g.fillText('⚡ Velocidad ×' + accelMul.toFixed(2), W - 24, 100); }
@@ -339,8 +344,9 @@ function draw() {
 // Botones al terminar un nivel: ganar = repetir / siguiente / menú; perder = reintentar / menú
 let winBest = 0;
 function endButtons() {
-  const hasNext = state === 'win' && levelIdx + 1 < LEVELS.length, y = 500, h = 70, w = 300, gap = 30;
-  const list = [{ t: state === 'win' ? '🔁 Repetir' : '🔁 Reintentar', fn: () => startLevel(levelIdx), col: '#2f6f70' }];
+  const hasNext = state === 'win' && levelIdx + 1 < LEVELS.length, y = 500, h = 70, w = 280, gap = 24;
+  const list = [{ t: state === 'win' ? '🔁 Repetir' : '🔁 Reintentar', fn: () => startLevel(levelIdx, diff), col: '#2f6f70' }];
+  if (state === 'win' && diff < 3) list.push({ t: '⬆ ' + DIFF_NAMES[diff + 1], fn: () => startLevel(levelIdx, diff + 1), col: '#8a6d2f' });
   if (hasNext) list.push({ t: '➡ Siguiente nivel', fn: () => startLevel(levelIdx + 1), col: '#3f7f88' });
   list.push({ t: '🏠 Menú', fn: leaveLevel, col: '#3a4a56' });
   const x0 = (W - (list.length * w + (list.length - 1) * gap)) / 2;
