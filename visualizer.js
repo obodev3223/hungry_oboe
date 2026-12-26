@@ -70,5 +70,5 @@ const Viz = (function () {
     g.fillStyle = 'rgba(8,14,30,.7)'; g.fillRect(150, 674, 400, 20);
     const v = Math.min(1, Math.sqrt(rms) * 2.2); g.fillStyle = rms < 0.01 ? '#78909c' : v > 0.95 ? '#ff5252' : '#69f0ae'; g.fillRect(150, 674, 400 * v, 20);
   }
-  return { sample, strip, full, current: () => shown };
+  return { sample, strip, full, current: () => shown, level: () => rms, buf: () => vbuf };
 })();

@@ -32,7 +32,7 @@ const Tut = (function () {
     const c = cur(), p = pitch();
     if (cheer) return cheer;
     if (c.id === 'mic') {
-      if (micTried && !micOn) return 'No te oigo todavía. Mira si has dado permiso al micrófono o toca «Seguir».';
+      if (micTried && !micOn) return 'No te oigo todavía. Mira ⚙ Opciones › Probar micrófono, o toca «Seguir».';
       return '¡Hola! Soy sin nombre 🦆 Toca una nota con tu oboe para que te oiga.';
     }
     const lab = SOLFEO[c.note[0]];
