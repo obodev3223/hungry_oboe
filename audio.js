@@ -94,7 +94,11 @@ function startClock(bpm, plain) {
 }
 function stopClock() { if (clockTimer) clearInterval(clockTimer); clockTimer = null; }
 // Posición actual en pulsos (0 = primer pulso de la cuenta atrás)
-function beatNow() { return (actx.currentTime - clockT0) * clockBpm / 60; }
+// Se resta la latencia de salida (lo que se ve va con lo que se OYE) más un ajuste fino del usuario (ms, opciones)
+let syncMs = (function () { try { return +localStorage.getItem('hungry_oboe_sync_ms') || 0; } catch (e) { return 0; } })();
+function setSyncMs(v) { syncMs = Math.max(-300, Math.min(300, v)); try { localStorage.setItem('hungry_oboe_sync_ms', String(syncMs)); } catch (e) {} }
+function outLatency() { return (actx.outputLatency || actx.baseLatency || 0) + syncMs / 1000; }
+function beatNow() { return (actx.currentTime - outLatency() - clockT0) * clockBpm / 60; }
 
 // Prueba de sonido: se oye una muestra del modo elegido (útil para comprobar el volumen del dispositivo)
 function previewMix() {
@@ -106,5 +110,5 @@ function previewMix() {
 
 // Cambia el tempo sin saltos: se mantiene la posición actual en pulsos
 function setClockBpm(bpm) {
-  const b = beatNow(); clockBpm = bpm; clockT0 = actx.currentTime - b * 60 / bpm;
+  const b = (actx.currentTime - clockT0) * clockBpm / 60; clockBpm = bpm; clockT0 = actx.currentTime - b * 60 / bpm;
 }
