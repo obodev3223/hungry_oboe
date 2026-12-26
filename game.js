@@ -15,7 +15,11 @@ function parse(n) {
 
 // ---------- Pentagrama ----------
 const STAFF_X0 = 150, STAFF_X1 = W - 60, LINE_GAP = 26, STAFF_BOTTOM = 330; // línea inferior = Mi4 (step 2)
-const CLEF_SIZE = 150, CLEF_DY = 10;   // clave de Sol: su espiral debe quedar centrada en la 2.ª línea
+// Clave de Sol dibujada como trazado vectorial (no depende de la fuente del sistema: en Windows el glifo salía diminuto).
+// Altura ≈ 7,4 intervalos del pentagrama; la espiral (glifo y=CLEF_G) cae sobre la 2.ª línea (Sol).
+const CLEF_PATH = new Path2D('M434 2Q464 -103 464 -170Q464 -223 427.0 -257.0Q390 -291 337 -291Q287 -291 250.0 -261.5Q213 -232 213 -190Q213 -160 233.5 -133.5Q254 -107 283.5 -107.0Q313 -107 331.5 -128.5Q350 -150 350 -178Q350 -240 280 -240Q298 -268 338 -268Q353 -268 368.5 -263.5Q384 -259 401.0 -248.0Q418 -237 428.5 -213.5Q439 -190 439 -157Q439 -136 411 -6Q389 -12 356 -12Q259 -12 189.5 60.0Q120 132 120 232Q120 267 131.5 303.0Q143 339 157.5 366.5Q172 394 200.5 428.5Q229 463 248.5 483.5Q268 504 303 539Q280 621 280 689Q280 779 313.0 839.5Q346 900 379 900Q389 900 401.5 887.0Q414 874 426.0 851.0Q438 828 446.5 790.5Q455 753 455 710Q455 551 342 447L368 329Q384 332 397 332Q458 332 500.0 282.5Q542 233 542 162Q542 44 434 2ZM426 746Q426 801 394 801Q358 801 333.0 748.0Q308 695 308 630Q308 588 321 557Q359 580 392.5 639.5Q426 699 426 746ZM498 128Q498 183 466.0 216.0Q434 249 383 249L428 23Q498 52 498 128ZM407 17 361 247Q334 241 311.5 214.0Q289 187 289 158Q289 143 295.0 128.5Q301 114 309.5 104.0Q318 94 327.0 86.0Q336 78 342.0 74.5Q348 71 348 71L340 66Q307 75 277.5 106.0Q248 137 248 184Q248 231 277.5 270.5Q307 310 343 323L325 430Q168 299 168 177Q168 104 223.0 55.0Q278 6 348 6Q365 6 407 17Z');
+const CLEF_SCALE = 7.4 * LINE_GAP / 1191, CLEF_G = 150, CLEF_CX = 330;
+function drawClef(g) { g.save(); g.translate(STAFF_X0 + 52, STAFF_BOTTOM - LINE_GAP); g.scale(CLEF_SCALE, -CLEF_SCALE); g.translate(-CLEF_CX, -CLEF_G); g.fillStyle = '#e9e2cf'; g.fill(CLEF_PATH); g.restore(); }
 const noteY = step => STAFF_BOTTOM - (step - 2) * LINE_GAP / 2;
 const MONSTER_X = 110, ZONE_X0 = 280, ZONE_X1 = 420;   // zona de acierto: a la derecha de la clave de Sol
 const LINE_X = 330, PPB = 150;   // modo ritmo: línea de toque y píxeles por pulso
@@ -282,7 +286,7 @@ function drawStaff() {
   if (!px) { g.fillStyle = 'rgba(10,20,40,.55)'; g.beginPath(); g.roundRect(STAFF_X0 - 20, STAFF_BOTTOM - 4 * LINE_GAP - 80, STAFF_X1 - STAFF_X0 + 40, 4 * LINE_GAP + 170, 24); g.fill(); }
   g.strokeStyle = 'rgba(225,232,240,.62)'; g.lineWidth = 2;
   for (let i = 0; i < 5; i++) { const y = STAFF_BOTTOM - i * LINE_GAP; g.beginPath(); g.moveTo(STAFF_X0, y); g.lineTo(STAFF_X1, y); g.stroke(); }
-  g.fillStyle = '#e9e2cf'; g.font = CLEF_SIZE + 'px Georgia, serif'; g.textAlign = 'center'; g.fillText('𝄞', STAFF_X0 + 56, STAFF_BOTTOM + CLEF_DY);
+  drawClef(g);
   if (!L.rhythm) { const f = nowBeat - Math.floor(nowBeat), a = 0.25 + 0.45 * Math.pow(1 - f, 3); g.fillStyle = 'rgba(244,239,224,' + a.toFixed(2) + ')'; g.fillRect(ZONE_C - 1.5, STAFF_BOTTOM - 4 * LINE_GAP - 60, 3, 4 * LINE_GAP + 120); }   // línea del foco: late con cada pulso
   if (L.rhythm) drawBeatGrid(); else if (!px) g.fillStyle = 'rgba(105,240,174,.12)', g.fillRect(ZONE_X0, STAFF_BOTTOM - 4 * LINE_GAP - 60, ZONE_X1 - ZONE_X0, 4 * LINE_GAP + 120);
 }
