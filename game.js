@@ -20,6 +20,27 @@ const noteY = step => STAFF_BOTTOM - (step - 2) * LINE_GAP / 2;
 const MONSTER_X = 110, ZONE_X0 = 280, ZONE_X1 = 420;   // zona de acierto: a la derecha de la clave de Sol
 const LINE_X = 330, PPB = 150;   // modo ritmo: línea de toque y píxeles por pulso
 
+// ---------- Nubes (memoria visual): tapan la parte derecha del pentagrama, por donde salen las notas ----------
+const CLOUD_X0 = 560, CLOUD_SPAN = W + 40 - CLOUD_X0, CLOUD_SPEED = 28;   // límite izquierdo, recorrido y px/s (más lentas que las notas)
+let cloudT = 0, cloudImg = null;
+function cloudSprite() {   // se dibuja una sola vez: nube alta que tapa la nota, su plica y las líneas adicionales
+  const c = document.createElement('canvas'); c.width = 190; c.height = 280; const q = c.getContext('2d');
+  const puffs = [[95, 45, 42], [58, 80, 50], [132, 82, 50], [95, 110, 66], [52, 145, 48], [138, 148, 48], [95, 180, 66], [58, 210, 50], [132, 212, 48], [95, 236, 42]];
+  const gr = q.createLinearGradient(0, 0, 0, 280); gr.addColorStop(0, '#dfe7ee'); gr.addColorStop(1, '#8ea2b6'); q.fillStyle = gr;
+  q.beginPath(); for (const [x, y, r] of puffs) { q.moveTo(x + r, y); q.arc(x, y, r, 0, 7); } q.fill();
+  return c;
+}
+function drawClouds() {
+  const n = L.clouds || 0; if (!n) return;
+  cloudImg = cloudImg || cloudSprite();
+  for (let i = 0; i < n; i++) {
+    const x = CLOUD_X0 + (((i * CLOUD_SPAN / n - cloudT * CLOUD_SPEED) % CLOUD_SPAN) + CLOUD_SPAN) % CLOUD_SPAN;
+    g.globalAlpha = Math.min(1, (x - CLOUD_X0) / 90);   // se deshacen al llegar a la izquierda
+    g.drawImage(cloudImg, x - 95, STAFF_BOTTOM - 2 * LINE_GAP - 140 + Math.sin(cloudT * 0.8 + i * 2) * 8);
+  }
+  g.globalAlpha = 1;
+}
+
 // ---------- Entrada de altura: micrófono o teclado (pruebas) ----------
 let audioCtx, analyser, abuf, micOn = false;
 const keys = {};
@@ -87,7 +108,7 @@ function startLevel(i, df) {
   const parsed = L.notes.map(parse);
   bins = parsed.map(n => ({ ...n, count: 0 }));
   notes = []; flying = []; scared = []; earlyT = 0; earlyCount = 0; lastHitT = -9; misses = 0; score = 0; popups = []; spawnT = 1; state = 'play';
-  nowBeat = -1; nextOnset = 4; beatFb = 0; accelMul = 1; Msg.reset();
+  nowBeat = -1; nextOnset = 4; beatFb = 0; accelMul = 1; Msg.reset(); Harm.reset();
   baseStyle = baseFor(L, i);
   if (L.rhythm) { if (actx) startClock(L.bpm); else beatFb = -0.3 * L.bpm / 60; }
   else {   // lectura: las notas cruzan el foco justo en un pulso del metrónomo / la base (siempre hay reloj, aunque no suene)
@@ -116,6 +137,7 @@ function spawn() {
   if (!open.length) return false;
   const b = open[Math.floor(Math.random() * open.length)];
   const arr = nextArr; nextArr += readGap();   // arr = pulso en el que la nota llega al centro del foco
+  Harm.note(arr, b.midi);
   notes.push({ bin: b, arr, x: ZONE_C + (arr - nowBeat) * pxBeat(), hold: 0, done: false, tIn: null, centsSum: 0, centsN: 0 });
   return true;
 }
@@ -135,6 +157,7 @@ function spawnR() {
   if (!open.length) return false;
   const b = open[Math.floor(Math.random() * open.length)], d = L.figs[Math.floor(Math.random() * L.figs.length)];
   const ahead = (W + 60 - LINE_X) / PPB; if (nowBeat >= 0 && nextOnset < nowBeat + ahead - 0.5) nextOnset = Math.ceil(nowBeat + ahead);   // si el flujo se vació (nota repetida), entra por la derecha, no en el pasado
+  Harm.note(nextOnset, b.midi);
   notes.push({ bin: b, onset: nextOnset, d, onTune: 0, resolved: false, failed: false, x: W + 60, done: false });
   nextOnset += d + (L.gap || 0); return true;
 }
@@ -179,6 +202,7 @@ function update(dt) {
   FX.update(dt); t += dt; mouth = (Math.sin(t * 8) + 1) / 2; if (chomp > 0) chomp -= dt;
   if (state === 'tut') { Tut.update(dt); return; }
   if (state !== 'play') return;
+  cloudT += dt;
   if (L.rhythm) { updateRhythm(dt); return; }
   // Flujo continuo: separación constante entre notas (en píxeles). Una nota repetida tras un fallo entra enseguida por la derecha.
   if (actx && clockTimer) nowBeat = beatNow(); else { beatFb += dt * bpmNow() / 60; nowBeat = beatFb; }
@@ -330,6 +354,7 @@ function draw() {
     }
     g.globalAlpha = 1;
   }
+  drawClouds();   // encima de las notas, debajo de puntos y avisos
   for (const f of flying) { // salto parabólico al contenedor
     const i = bins.indexOf(f.bin), tx = binX(i), ty = BIN_Y + 10, k = ease(Math.min(1, f.t));
     const x = f.x0 + (tx - f.x0) * k, y = f.y0 + (ty - f.y0) * k - Math.sin(Math.PI * k) * 120;
