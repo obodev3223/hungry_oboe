@@ -77,25 +77,34 @@ function startLevel(i, df) {
   nowBeat = -1; nextOnset = 4; beatFb = 0; accelMul = 1; Msg.reset();
   baseStyle = baseFor(L, i);
   if (L.rhythm) { if (actx) startClock(L.bpm); else beatFb = -0.3 * L.bpm / 60; }
-  else if (mixMode === 'base') startClock(84, true);   // en niveles de lectura la base suena de fondo (no afecta al juego)
+  else {   // lectura: las notas cruzan el foco justo en un pulso del metrónomo / la base (siempre hay reloj, aunque no suene)
+    if (actx || mixMode !== 'off') startClock(READ_BPM, true); else beatFb = -0.3 * READ_BPM / 60;
+    nextArr = bar4(-1 + (W + 30 - ZONE_C) / pxBeat());
+  }
 }
 let accelMul = 1, scared = [], earlyT = 0, earlyCount = 0, lastHitT = -9;
 const EARLY_MAX = 3;   // avisos seguidos por tocar antes de tiempo antes de perder una vida
 const ACCEL_STEP = 0.04, ACCEL_MAX = 1.6;   // +4 % por acierto, hasta ×1,6
-const bpmNow = () => L.bpm * accelMul;
+const bpmNow = () => (L.rhythm ? L.bpm : READ_BPM) * accelMul;
+const READ_BPM = 84, ZONE_C = (ZONE_X0 + ZONE_X1) / 2;   // lectura: tempo base y centro del foco
+const pxBeat = () => L.speed * 60 / READ_BPM;              // píxeles por pulso (la velocidad escala con el tempo)
+const readGap = () => Math.max(2, L.beats || 2 * Math.round(L.spawn * READ_BPM / 120));   // pulsos entre notas (par: siempre dentro del compás de 4)
+const bar4 = x => Math.ceil(x / 4) * 4;   // primer tiempo del compás
 function bump() {
   if (!L.accel) return;
   accelMul = Math.min(ACCEL_MAX, rnd2(accelMul + ACCEL_STEP));
-  if (L.rhythm && actx && clockTimer) setClockBpm(bpmNow());
+  if (actx && clockTimer) setClockBpm(bpmNow());
 }
 const rnd2 = v => Math.round(v * 100) / 100;
-let spawnT = 0, nowBeat = 0, nextOnset = 4, beatFb = 0;
+let spawnT = 0, nowBeat = 0, nextOnset = 4, beatFb = 0, nextArr = 0;
 function remaining(b) { return L.perNote - b.count - notes.filter(n => n.bin === b).length - flying.filter(n => n.bin === b).length; }
 function spawn() {
   const open = bins.filter(b => remaining(b) > 0);
-  if (!open.length) return;
+  if (!open.length) return false;
   const b = open[Math.floor(Math.random() * open.length)];
-  notes.push({ bin: b, x: W + 30, hold: 0, done: false, tIn: null, centsSum: 0, centsN: 0 });
+  const arr = nextArr; nextArr += readGap();   // arr = pulso en el que la nota llega al centro del foco
+  notes.push({ bin: b, arr, x: ZONE_C + (arr - nowBeat) * pxBeat(), hold: 0, done: false, tIn: null, centsSum: 0, centsN: 0 });
+  return true;
 }
 
 function addScore(n) {
@@ -157,11 +166,13 @@ function update(dt) {
   if (state !== 'play') return;
   if (L.rhythm) { updateRhythm(dt); return; }
   // Flujo continuo: separación constante entre notas (en píxeles). Una nota repetida tras un fallo entra enseguida por la derecha.
-  spawnT -= dt;
-  if (spawnT <= 0 && notes.reduce((m, n) => Math.max(m, n.x), -1e9) <= W + 30 - L.speed * L.spawn) spawn();
+  if (actx && clockTimer) nowBeat = beatNow(); else { beatFb += dt * bpmNow() / 60; nowBeat = beatFb; }
+  const pxb = pxBeat(), ahead = (W + 30 - ZONE_C) / pxb;
+  if (nextArr < nowBeat + ahead - 0.5) nextArr = bar4(nowBeat + ahead);   // flujo vacío (nota repetida): entra por la derecha, siempre en el primer tiempo de un compás
+  while (nextArr - nowBeat < ahead && spawn());
   const p = currentPitch();
   for (const n of notes) {
-    n.x -= L.speed * accelMul * dt;
+    n.x = ZONE_C + (n.arr - nowBeat) * pxb;
     const inZone = n.x >= ZONE_X0 && n.x <= ZONE_X1;
     n.inZone = inZone;
     n.good = inZone && p && p.midi === n.bin.midi && Math.abs(p.cents) <= L.tol;
@@ -199,6 +210,7 @@ function drawStaff() {
   g.strokeStyle = 'rgba(225,232,240,.62)'; g.lineWidth = 2;
   for (let i = 0; i < 5; i++) { const y = STAFF_BOTTOM - i * LINE_GAP; g.beginPath(); g.moveTo(STAFF_X0, y); g.lineTo(STAFF_X1, y); g.stroke(); }
   g.fillStyle = '#e9e2cf'; g.font = CLEF_SIZE + 'px Georgia, serif'; g.textAlign = 'center'; g.fillText('𝄞', STAFF_X0 + 56, STAFF_BOTTOM + CLEF_DY);
+  if (!L.rhythm) { const f = nowBeat - Math.floor(nowBeat), a = 0.25 + 0.45 * Math.pow(1 - f, 3); g.fillStyle = 'rgba(244,239,224,' + a.toFixed(2) + ')'; g.fillRect(ZONE_C - 1.5, STAFF_BOTTOM - 4 * LINE_GAP - 60, 3, 4 * LINE_GAP + 120); }   // línea del foco: late con cada pulso
   if (L.rhythm) drawBeatGrid(); else if (!px) g.fillStyle = 'rgba(105,240,174,.12)', g.fillRect(ZONE_X0, STAFF_BOTTOM - 4 * LINE_GAP - 60, ZONE_X1 - ZONE_X0, 4 * LINE_GAP + 120);
 }
 function drawBeatGrid() {
