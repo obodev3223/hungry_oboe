@@ -119,6 +119,7 @@ const Menu = (function () {
     btn(660, 366, 460, 56, '⚙ Configurar niveles', () => openConfig(), { size: 22 });
     lab('⏱ Sincronía:', 450 + 0); btn(400, 436, 56, 44, '−', () => setSyncMs(syncMs - 10), { size: 24 }); txt((syncMs > 0 ? '+' : '') + syncMs + ' ms', 548, 468, 24, 800); btn(640, 436, 56, 44, '+', () => setSyncMs(syncMs + 10), { size: 24 });
     txt('(si ves las notas pasar tarde/pronto respecto al sonido)', 720, 468, 15, 600, 'rgba(255,255,255,.8)', 'left');
+    btn(660, 486, 460, 44, '🎼 Armonía con tus notas: ' + (Harm.on ? 'Sí' : 'No'), () => { Harm.set(!Harm.on); previewMix(); }, { on: Harm.on, size: 19 });
     btn(160, 486, 460, 44, '🔓 Desbloquear todos los niveles: ' + (unlockAll ? 'Sí' : 'No'), () => { unlockAll = !unlockAll; try { localStorage.setItem('hungry_oboe_unlock', unlockAll ? '1' : '0'); } catch (e) {} }, { on: unlockAll, size: 19 });
     btn(660, 486, 460, 44, '🎓 Ver el tutorial', () => Tut.begin(() => toMenu()), { size: 19 });
     txt('PARA DESARROLLO', 160, 552, 16, 800, 'rgba(255,255,255,.7)', 'left');
