@@ -31,14 +31,16 @@ function saveLevels() { try { localStorage.setItem(LEVELS_KEY, JSON.stringify(LE
 let LEVELS = loadLevels();
 
 // Dificultades: 1 = base del nivel; 2 (afianzar) y 3 (dominio) son ajustes sobre la base. Las vidas no cambian.
+// clouds = nubes que tapan la derecha del pentagrama (en el nivel: las de la base; en una dificultad: nubes extra)
 // hits = aciertos extra por nota · speed = % más de velocidad o tempo · tol = cents menos de margen (0 = igual que la base)
 const DIFF_NAMES = { 1: 'Base', 2: 'Afianzar', 3: 'Dominio' };
-const DIFF_DEFAULTS = { 2: { hits: 2, speed: 15, tol: 0 }, 3: { hits: 4, speed: 30, tol: 0 } };
+const DIFF_DEFAULTS = { 2: { hits: 2, speed: 15, tol: 0, clouds: 0 }, 3: { hits: 4, speed: 30, tol: 0, clouds: 0 } };
+const MAX_CLOUDS = 5;
 const diffOf = (l, d) => Object.assign({}, DIFF_DEFAULTS[d], l.diff && l.diff[d]);
 const ZONE_WIDTH = 140, MIN_SPARE = 0.25;   // px de la zona de toque · segundos de reacción que siempre quedan además de mantener la nota
 function levelFor(l, d) {
   if (d === 1) return l;
-  const x = diffOf(l, d), f = 1 + x.speed / 100, r = Object.assign({}, l, { perNote: l.perNote + x.hits, tol: Math.max(5, l.tol - x.tol) });
+  const x = diffOf(l, d), f = 1 + x.speed / 100, r = Object.assign({}, l, { perNote: l.perNote + x.hits, tol: Math.max(5, l.tol - x.tol), clouds: Math.min(MAX_CLOUDS, (l.clouds || 0) + x.clouds) });
   if (l.rhythm) r.bpm = Math.round(l.bpm * f);
   else r.tempoMul = Math.max(1, Math.min(f, ZONE_WIDTH / ((l.hold + MIN_SPARE) * l.speed)));   // lectura: sube el tempo, sin pasar del punto en que no da tiempo a mantener la nota
   return r;
