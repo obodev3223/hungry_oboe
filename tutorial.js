@@ -1,5 +1,5 @@
 // Tutorial en pantalla (≈1 min): micrófono → tocar la nota en el foco → afinación → mantener y seguir el pulso.
-// Poco texto, pato guía Cuacomiendo, botón «Saltar». Se lanza solo antes del primer nivel de cada alumno y se repite desde Opciones.
+// Poco texto, pato guía (sin nombre), botón «Saltar». Se lanza solo antes del primer nivel de cada alumno y se repite desde Opciones.
 const Tut = (function () {
   const TOL = 25, HOLD = 0.5, PULSE_NEED = 2.5, BPM = 72;
   let step = 0, st = 0, ok = 0, heard = 0, done = 0, wrong = 0, noteX = 0, onEnd = null, lastBeat = -1, cheer = '', hintShown = '';
@@ -33,7 +33,7 @@ const Tut = (function () {
     if (cheer) return cheer;
     if (c.id === 'mic') {
       if (micTried && !micOn) return 'No te oigo todavía. Mira si has dado permiso al micrófono o toca «Seguir».';
-      return '¡Hola! Soy Cuacomiendo 🦆 Toca una nota con tu oboe para que te oiga.';
+      return '¡Hola! Soy sin nombre 🦆 Toca una nota con tu oboe para que te oiga.';
     }
     const lab = SOLFEO[c.note[0]];
     if (c.id === 'note') {
