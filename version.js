@@ -1,2 +1,2 @@
 // Versión visible en pantalla. Se sube con cada cambio (0.MENOR.PARCHE).
-const VERSION = '0.26.1';
+const VERSION = '0.27.0';
