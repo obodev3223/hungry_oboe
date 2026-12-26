@@ -88,10 +88,23 @@ const starsFor = m => m <= 1 ? 3 : m <= 4 ? 2 : 1;
 
 // ---------- Estado ----------
 let state = 'menu', levelIdx = 0, L = null, score = 0, popups = [], student = '', notes, bins, flying, misses, t = 0, mouth = 0, chomp = 0, msg = '', last = 0;
-let diff = 1;
+let diff = 1, paused = false;
+// Pausa (Esc en ordenador): congela el juego y el reloj de audio; se reanuda donde estaba
+function setPause(v) {
+  v = !!v && state === 'play'; if (v === paused) return; paused = v;
+  if (typeof actx !== 'undefined' && actx) { if (v) actx.suspend(); else actx.resume(); }
+}
+const pauseBtns = () => [{ t: '▶ Continuar', fn: () => setPause(false), col: '#2f6f70' }, { t: '🔁 Reiniciar', fn: () => { setPause(false); startLevel(levelIdx, diff); }, col: '#8a6d2f' }, { t: '🏠 Menú', fn: () => { setPause(false); leaveLevel(); }, col: '#3a4a56' }]
+  .map((b, i) => Object.assign(b, { x: W / 2 - 160, y: 330 + i * 90, w: 320, h: 70 }));
+function drawPause() {
+  g.fillStyle = 'rgba(6,14,24,.72)'; g.fillRect(0, 0, W, H); g.fillStyle = '#f4efe0'; g.textAlign = 'center';
+  g.font = 'bold 64px Nunito, system-ui, sans-serif'; g.fillText('Pausa', W / 2, 250);
+  for (const b of pauseBtns()) { g.fillStyle = b.col; g.beginPath(); g.roundRect(b.x, b.y, b.w, b.h, 16); g.fill(); g.fillStyle = '#fff'; g.font = 'bold 28px Nunito, system-ui, sans-serif'; g.fillText(b.t, b.x + b.w / 2, b.y + 45); }
+  g.font = '20px Nunito, system-ui, sans-serif'; g.fillStyle = 'rgba(244,239,224,.7)'; g.fillText('Esc para continuar', W / 2, 620);
+}
 function startLevel(i, df) {
   ensureStudent(); touchProfile();
-  levelIdx = i; diff = df || 1; L = levelFor(LEVELS[i], diff);
+  setPause(false); levelIdx = i; diff = df || 1; L = levelFor(LEVELS[i], diff);
   const parsed = L.notes.map(parse);
   bins = parsed.map(n => ({ ...n, count: 0 }));
   notes = []; flying = []; scared = []; earlyT = 0; earlyCount = 0; lastHitT = -9; misses = 0; score = 0; popups = []; spawnT = 1; state = 'play';
@@ -182,6 +195,7 @@ function updateRhythm(dt) {
 function checkLose() { if (L.lives && misses >= L.lives && state === 'play') { state = 'lose'; stopClock(); SFX.lose(); } }
 
 function update(dt) {
+  if (paused) return;
   Viz.sample(dt);
   if (state === 'play') trackTime(dt);
   for (const q of scared) q.t += dt; scared = scared.filter(q => q.t < 0.9);
@@ -230,7 +244,7 @@ function binX(i) { return 770 + (i - (bins.length - 1) / 2) * binGap(); }
 const BIN_Y = 560, DUCK_Y = 462;   // estanques y carril de vuelo de los patos (bajo el pentagrama)
 function drawStaff() {
   const px = PX.on();
-  PX.zone({ reading: !L.rhythm, rhythm: !!L.rhythm, x0: ZONE_X0, x1: ZONE_X1, lineX: LINE_X, inZone: notes.some(n => n.inZone), good: notes.some(n => n.good), near: notes.some(n => n.near) });
+  PX.zone({ reading: !L.rhythm, rhythm: !!L.rhythm, x0: ZONE_X0, x1: ZONE_X1, lineX: LINE_X, y0: STAFF_BOTTOM - 4 * LINE_GAP - 56, y1: STAFF_BOTTOM + 56, lines: [0, 1, 2, 3, 4].map(i => STAFF_BOTTOM - i * LINE_GAP), beat: nowBeat, inZone: notes.some(n => n.inZone), good: notes.some(n => n.good), near: notes.some(n => n.near) });
   if (!px) { g.fillStyle = 'rgba(10,20,40,.55)'; g.beginPath(); g.roundRect(STAFF_X0 - 20, STAFF_BOTTOM - 4 * LINE_GAP - 80, STAFF_X1 - STAFF_X0 + 40, 4 * LINE_GAP + 170, 24); g.fill(); }
   g.strokeStyle = 'rgba(225,232,240,.62)'; g.lineWidth = 2;
   for (let i = 0; i < 5; i++) { const y = STAFF_BOTTOM - i * LINE_GAP; g.beginPath(); g.moveTo(STAFF_X0, y); g.lineTo(STAFF_X1, y); g.stroke(); }
@@ -365,6 +379,7 @@ function draw() {
   }
   if (state === 'play') Msg.draw(frameDt);
   FX.draw(g);
+  if (paused) drawPause();
   drawVersion();
 }
 
@@ -423,7 +438,7 @@ function refreshList() { const d = db(); list.innerHTML = Object.keys(d.students
 refreshList(); whoIn.value = db().last || ''; setStudent(whoIn.value);
 whoIn.addEventListener('input', () => setStudent(whoIn.value));
 who.style.display = 'none';   // el nombre ahora se escribe al crear el perfil
-function leaveLevel() { if (fromConfig) { fromConfig = false; stopClock(); openConfig(); } else toMenu(); }
+function leaveLevel() { setPause(false); if (fromConfig) { fromConfig = false; stopClock(); openConfig(); } else toMenu(); }
 let devArm = { k: null, t: 0 };
 function devAction(k) {   // solo para pruebas: pide confirmar con un segundo toque
   if (!student) { openCreate(); return; }
@@ -433,7 +448,7 @@ function devAction(k) {   // solo para pruebas: pide confirmar con un segundo to
   else { ensureStudent(); A = {}; S = newStats(); sessionSecs = 0; toasts = []; saveStudent(); }
 }
 function toMenu() {
-  stopClock(); who.style.display = 'none'; cfgName.style.display = 'none'; refreshList();
+  setPause(false); stopClock(); who.style.display = 'none'; cfgName.style.display = 'none'; refreshList();
   if (!student) { const n = recentStudent(); if (n) switchStudent(n); else { openCreate(); return; } }
   state = 'menu'; Menu.focus();
 }
@@ -443,6 +458,7 @@ function canvasPoint(e) {
 }
 cv.addEventListener('pointerdown', async e => {
   const p = canvasPoint(e);
+  if (paused) { for (const b of pauseBtns()) if (hit(b, p)) { SFX.tick(); b.fn(); break; } return; }
   if (state === 'menu' || state === 'options') Menu.down(p);
   ensureAudio();
   if (!micOn && !micTried) { micTried = true; await startMic(); }
@@ -458,7 +474,8 @@ cv.addEventListener('pointerdown', async e => {
 cv.addEventListener('pointermove', e => Menu.move(canvasPoint(e)));
 cv.addEventListener('pointerup', e => Menu.up(canvasPoint(e)));
 cv.addEventListener('pointercancel', () => Menu.up({ x: -999, y: -999 }));
-addEventListener('keydown', e => Menu.key(e));
+addEventListener('keydown', e => { if (e.key === 'Escape' && !e.repeat && state === 'play') { setPause(!paused); e.preventDefault(); return; } Menu.key(e); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) setPause(true); });   // al cambiar de pestaña se pausa
 let micTried = false;
 if (!student) { const n = recentStudent(); if (n) switchStudent(n); else openCreate(); }
 requestAnimationFrame(frame);
