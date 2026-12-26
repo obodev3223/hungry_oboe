@@ -79,13 +79,24 @@ function currentPitch() {
   const r = detectPitch(abuf, audioCtx.sampleRate);
   return r ? freqToNote(r.freq, A4) : null;
 }
-async function startMic() {
+// Estado del micrófono para el diagnóstico (mictest.js): último error, flujo activo y dispositivo elegido.
+let micErr = null, micStream = null, micSrc = null, micDeviceId = '';
+async function startMic(deviceId) {
+  micTried = true; micErr = null;
+  if (deviceId !== undefined) micDeviceId = deviceId;
+  if (micStream) { micStream.getTracks().forEach(tr => tr.stop()); micStream = null; }
+  if (micSrc) { try { micSrc.disconnect(); } catch (e) {} micSrc = null; }
+  micOn = false;
+  if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { micErr = { name: window.isSecureContext === false ? 'Insecure' : 'NoAPI' }; return; }
   try {
-    const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-    audioCtx = ensureAudio();
-    analyser = audioCtx.createAnalyser(); analyser.fftSize = 4096;
-    audioCtx.createMediaStreamSource(s).connect(analyser); abuf = new Float32Array(4096); micOn = true;
-  } catch (e) { micOn = false; }
+    const a = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+    if (micDeviceId) a.deviceId = { exact: micDeviceId };
+    const s = await navigator.mediaDevices.getUserMedia({ audio: a });
+    micStream = s; audioCtx = ensureAudio();
+    if (!analyser) { analyser = audioCtx.createAnalyser(); analyser.fftSize = 4096; abuf = new Float32Array(4096); }
+    micSrc = audioCtx.createMediaStreamSource(s); micSrc.connect(analyser); micOn = true;
+    s.getAudioTracks().forEach(tr => { tr.onended = () => { if (micStream === s) { micOn = false; micErr = { name: 'Ended' }; } }; });
+  } catch (e) { micOn = false; micErr = { name: e.name || 'Error', msg: e.message }; if (micDeviceId && e.name === 'OverconstrainedError') micDeviceId = ''; }
 }
 
 
@@ -353,6 +364,7 @@ function draw() {
   if (state === 'create') { drawCreate(); drawVersion(); return; }
   if (state === 'profile') { if (!student) { toMenu(); return; } drawProfile(); drawVersion(); return; }
   if (state === 'viz') { Viz.full(20); g.fillStyle = '#1f3442'; g.beginPath(); g.roundRect(VIZBACK.x, VIZBACK.y, VIZBACK.w, VIZBACK.h, 12); g.fill(); g.fillStyle = '#fff'; g.font = '22px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('← Volver', VIZBACK.x + VIZBACK.w / 2, VIZBACK.y + 31); drawVersion(); return; }
+  if (state === 'mic') { MicTest.draw(frameDt); drawVersion(); return; }
   if (state === 'tut') { Tut.draw(frameDt); drawVersion(); return; }
   if (state === 'menu') { Menu.draw(frameDt); drawVersion(); return; }
   if (state === 'options') { Menu.opt(); drawVersion(); return; }
@@ -484,8 +496,9 @@ cv.addEventListener('pointerdown', async e => {
   if (paused) { for (const b of pauseBtns()) if (hit(b, p)) { SFX.tick(); b.fn(); break; } return; }
   if (state === 'menu' || state === 'options') Menu.down(p);
   ensureAudio();
-  if (!micOn && !micTried) { micTried = true; await startMic(); }
+  if (!micOn && !micTried && state !== 'mic') { micTried = true; await startMic(); }
   if (state === 'menu' || state === 'options') { /* gestionado por Menu (down/up) */  } else if (state === 'play') { if (p.x > W / 2 - 60 && p.x < W / 2 + 60 && p.y < 54) leaveLevel(); }
+  else if (state === 'mic') MicTest.click(p);
   else if (state === 'tut') Tut.click(p);
   else if (state === 'win' || state === 'lose') endClick(p);
   else if (state === 'viz') { if (hit(VIZBACK, p)) toMenu(); }

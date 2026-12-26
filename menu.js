@@ -115,13 +115,14 @@ const Menu = (function () {
     lab('🎵 Afinación: La =', 310);
     btn(400, 282, 56, 46, '−', () => setA4(A4 - 1), { size: 26 }); txt(A4 + ' Hz', 548, 314, 26, 800); btn(640, 282, 56, 46, '+', () => setA4(A4 + 1), { size: 26 });
     btn(720, 282, 190, 46, 'Poner 442', () => setA4(442), { size: 19 });
-    btn(160, 366, 460, 56, '🎙 Visor de sonido', () => { who.style.display = 'none'; state = 'viz'; }, { size: 22 });
-    btn(660, 366, 460, 56, '⚙ Configurar niveles', () => openConfig(), { size: 22 });
+    btn(160, 366, 320, 56, '🎤 Probar micrófono', () => { who.style.display = 'none'; MicTest.open(); }, { size: 21 });
+    btn(500, 366, 320, 56, '🎙 Visor de sonido', () => { who.style.display = 'none'; state = 'viz'; }, { size: 21 });
+    btn(840, 366, 280, 56, '⚙ Configurar niveles', () => openConfig(), { size: 21 });
     lab('⏱ Sincronía:', 450 + 0); btn(400, 436, 56, 44, '−', () => setSyncMs(syncMs - 10), { size: 24 }); txt((syncMs > 0 ? '+' : '') + syncMs + ' ms', 548, 468, 24, 800); btn(640, 436, 56, 44, '+', () => setSyncMs(syncMs + 10), { size: 24 });
     txt('(si ves las notas pasar tarde/pronto respecto al sonido)', 720, 468, 15, 600, 'rgba(255,255,255,.8)', 'left');
-    btn(660, 486, 460, 44, '🎼 Armonía con tus notas: ' + (Harm.on ? 'Sí' : 'No'), () => { Harm.set(!Harm.on); previewMix(); }, { on: Harm.on, size: 19 });
-    btn(160, 486, 460, 44, '🔓 Desbloquear todos los niveles: ' + (unlockAll ? 'Sí' : 'No'), () => { unlockAll = !unlockAll; try { localStorage.setItem('hungry_oboe_unlock', unlockAll ? '1' : '0'); } catch (e) {} }, { on: unlockAll, size: 19 });
-    btn(660, 486, 460, 44, '🎓 Ver el tutorial', () => Tut.begin(() => toMenu()), { size: 19 });
+    btn(480, 486, 340, 44, '🎼 Armonía con tus notas: ' + (Harm.on ? 'Sí' : 'No'), () => { Harm.set(!Harm.on); previewMix(); }, { on: Harm.on, size: 19 });
+    btn(160, 486, 300, 44, '🔓 Todos los niveles: ' + (unlockAll ? 'Sí' : 'No'), () => { unlockAll = !unlockAll; try { localStorage.setItem('hungry_oboe_unlock', unlockAll ? '1' : '0'); } catch (e) {} }, { on: unlockAll, size: 19 });
+    btn(840, 486, 280, 44, '🎓 Ver el tutorial', () => Tut.begin(() => toMenu()), { size: 19 });
     txt('PARA DESARROLLO', 160, 552, 16, 800, 'rgba(255,255,255,.7)', 'left');
     [[ 'perfil', '🛠 Borrar perfil' ], [ 'logros', '🛠 Borrar logros' ]].forEach(([k, label], i) => {
       const arm = devArm.k === k && performance.now() - devArm.t < 3000;
