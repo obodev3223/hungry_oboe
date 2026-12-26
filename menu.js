@@ -127,6 +127,7 @@ const Menu = (function () {
       const arm = devArm.k === k && performance.now() - devArm.t < 3000;
       btn(160 + i * 300, 564, 280, 46, arm ? '¿Seguro? Toca otra vez' : label, () => devAction(k), { size: 18, tint: arm ? 'rgba(198,40,40,.85)' : undefined });
     });
+    btn(760, 564, 360, 46, '🎹 Sonido al pulsar tecla: ' + (keySound ? 'Sí' : 'No'), () => setKeySound(!keySound), { on: keySound, size: 18 });
     txt('Teclas de prueba (sin oboe): 1, 2, 3… = notas del nivel de izquierda a derecha, Q = primera nota desafinada', 640, 630, 16, 600, 'rgba(255,255,255,.8)');
   }
   function setA4(v) { A4 = Math.max(430, Math.min(450, v)); try { localStorage.setItem('hungry_oboe_a4', String(A4)); } catch (e) {} }
